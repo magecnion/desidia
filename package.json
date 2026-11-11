@@ -8,12 +8,19 @@
   },
   "packageManager": "pnpm@12.18.0",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "pnpm run build && wrangler dev",
-    "preview": "pnpm run dev",
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "pnpm run build && wrangler dev",
+    "check": "astro check",
     "test": "node --test"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.6",
+    "typescript": "6.0.3",
     "wrangler": "4.160.0"
+  },
+  "dependencies": {
+    "astro": "7.4.10"
   }
 }
