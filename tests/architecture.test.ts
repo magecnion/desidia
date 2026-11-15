@@ -5,10 +5,12 @@ import test from 'node:test';
 
 const src = join(import.meta.dirname, '../src');
 
-/** Every import specifier of every source file under `directory`. */
+/** Every import specifier of every source file under `directory`; none if it doesn't exist yet. */
 async function imports(directory: string) {
-  const files = (await readdir(join(src, directory), { recursive: true }))
-    .filter(file => /\.(ts|astro)$/.test(file));
+  const files = (await readdir(join(src, directory), { recursive: true }).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  })).filter(file => /\.(ts|astro)$/.test(file));
   return Promise.all(files.map(async file => {
     const code = await readFile(join(src, directory, file), 'utf8');
     const specifiers = [...code.matchAll(/^\s*(?:import|export)\b[^'"]*?from\s+['"]([^'"]+)['"]/gm)]
@@ -33,10 +35,12 @@ test('the domain depends on nothing but zod', async () => {
   }
 });
 
-test('the application depends on the domain, not on adapters or Astro', async () => {
-  assertNoImports(await imports('application'), /adapters|^astro/);
+test('the content layer does not depend on the presentation', async () => {
+  assertNoImports(await imports('content'), /\/(pages|components)\//);
 });
 
-test('pages reach content through services, not through adapters or Astro collections', async () => {
-  assertNoImports(await imports('pages'), /adapters|^astro:content$/);
+test('pages and components reach content only through the queries', async () => {
+  for (const directory of ['pages', 'components']) {
+    assertNoImports(await imports(directory), /^astro:content$|\/content\/(?!queries\.ts$)|content\.config/);
+  }
 });

@@ -1,8 +1,8 @@
 ---
-import { artistService } from '../services.ts';
+import { getArtists } from '../content/queries.ts';
 
 const commitSha = __COMMIT_SHA__;
-const artists = await artistService.listArtists();
+const artists = await getArtists();
 ---
 
 <!doctype html>

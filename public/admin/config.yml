@@ -26,3 +26,52 @@ collections:
         label: Name
         widget: string
         required: true
+
+  - name: murals
+    label: Murals
+    label_singular: Mural
+    folder: content/murals
+    create: true
+    delete: true
+    format: json
+    extension: json
+    identifier_field: title
+    slug: "{{uuid}}"
+    fields:
+      - name: title
+        label: Title
+        widget: string
+        required: true
+      - name: year
+        label: Year
+        widget: number
+        value_type: int
+        min: 1900
+        step: 1
+        required: true
+      - name: artists
+        label: Artists
+        widget: relation
+        collection: artists
+        # The artist file name, which is the id the domain uses.
+        value_field: "{{slug}}"
+        display_fields: [name]
+        search_fields: [name]
+        multiple: true
+        min: 1
+        required: true
+      - name: location
+        label: Location
+        widget: object
+        required: true
+        fields:
+          - name: address
+            label: Address
+            widget: string
+            required: true
+          - name: coordinates
+            label: Coordinates
+            widget: string
+            required: true
+            hint: In Google Maps, right-click the mural and click the coordinates to copy them, then paste them here.
+            pattern: ['^\s*-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?\s*$', 'Use "lat, lng", as copied from Google Maps']

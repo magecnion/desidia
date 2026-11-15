@@ -1,2 +1,2 @@
-// Astro looks for collections here; they are defined in the Astro adapter.
-export { collections } from './adapters/astro/collections.ts';
+// Astro looks for collections here; they are defined in the content layer.
+export { collections } from './content/collections.ts';

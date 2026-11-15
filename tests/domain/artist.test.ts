@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ArtistDataSchema, compareArtistsByName, type Artist } from '../../src/domain/artist.ts';
+import { ArtistSchema, compareArtistsByName, type Artist } from '../../src/domain/artist.ts';
 
-test('artist data requires a non-empty name, trims it and rejects unknown fields', () => {
-  assert.deepEqual(ArtistDataSchema.parse({ name: '  Ana Pérez ' }), { name: 'Ana Pérez' });
-  for (const data of [null, {}, { name: ' ' }, { name: 123 }, { name: 'Ana', bio: 'unknown field' }]) {
-    assert.equal(ArtistDataSchema.safeParse(data).success, false);
+test('an artist needs an id and a non-empty name, which is trimmed', () => {
+  assert.deepEqual(ArtistSchema.parse({ id: 'ana', name: '  Ana Pérez ' }), { id: 'ana', name: 'Ana Pérez' });
+  for (const artist of [null, {}, { id: 'ana', name: ' ' }, { id: 'ana', name: 123 }, { id: '', name: 'Ana' }]) {
+    assert.equal(ArtistSchema.safeParse(artist).success, false, JSON.stringify(artist));
   }
 });
 
