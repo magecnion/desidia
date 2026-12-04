@@ -4,3 +4,4 @@ dist/
 .worktrees/
 .astro/
 public/content/media/
+.env
