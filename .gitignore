@@ -3,5 +3,4 @@ dist/
 .wrangler/
 .worktrees/
 .astro/
-public/content/media/
 .env

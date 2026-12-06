@@ -1,26 +1,43 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { setTimeout } from 'node:timers/promises';
+import { spawnSync } from 'node:child_process';
 import { appendFile, cp, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { parse } from 'parse5';
 
-function elements(html, tag) {
+function elements(html, tag, className) {
   const matches = [];
   function visit(node) {
-    if (node.tagName === tag) matches.push(node);
+    const classes = node.attrs?.find(attr => attr.name === 'class')?.value.split(/\s+/) ?? [];
+    if (node.tagName === tag && (!className || classes.includes(className))) matches.push(node);
     node.childNodes?.forEach(visit);
   }
-  visit(parse(html));
+  visit(typeof html === 'string' ? parse(html) : html);
   return matches;
 }
 
 function text(node) {
   return node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(text).join('');
 }
+
+/** Text of the items in the first `<ul class="...">`. */
+function items(html, className) {
+  const [list] = elements(html, 'ul', className);
+  if (!list) return [];
+  const found = [];
+  (function visit(node) {
+    if (node.tagName === 'li') found.push(text(node));
+    node.childNodes?.forEach(visit);
+  })(list);
+  return found;
+}
+
+const artist = (name, extra = {}) => JSON.stringify({ es: { name, ...extra.es }, ...(extra.en && { en: extra.en }) });
+const mural = (title, artists, extra = {}) => JSON.stringify({
+  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, artists, ...extra.es },
+  ...(extra.en && { en: extra.en }),
+});
 
 async function temporaryDirectory(t) {
   const root = await mkdtemp(join(tmpdir(), 'desidia-build-'));
@@ -30,7 +47,7 @@ async function temporaryDirectory(t) {
 
 async function fixture(t) {
   const root = await temporaryDirectory(t);
-  for (const path of ['scripts/media-integration.mjs', 'scripts/content-path.mjs', 'scripts/commit.mjs', 'src', 'public/admin', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml']) {
+  for (const path of ['scripts/content-path.mjs', 'scripts/commit.mjs', 'src', 'public/admin', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml']) {
     await mkdir(join(root, path, '..'), { recursive: true });
     await cp(new URL(`../${path}`, import.meta.url), join(root, path), { recursive: true });
   }
@@ -40,194 +57,137 @@ async function fixture(t) {
   return root;
 }
 
-function build(root, contentDirectory, direct = false) {
-  const env = { ...process.env, GITHUB_SHA: 'a'.repeat(40) };
-  delete env.CONTENT_DIR;
-  if (contentDirectory !== undefined) env.CONTENT_DIR = contentDirectory;
-  try {
-    execFileSync('pnpm', direct ? ['exec', 'astro', 'build'] : ['build'], {
-      cwd: root,
-      env,
-      stdio: 'pipe',
-    });
-  } catch (error) {
-    throw new Error(`${error.message}\n${error.stdout}\n${error.stderr}`);
+async function content(directory, { artists = {}, murals = {} }) {
+  for (const [folder, files] of [['artists', artists], ['murals', murals]]) {
+    await mkdir(join(directory, folder), { recursive: true });
+    for (const [file, body] of Object.entries(files)) await writeFile(join(directory, folder, file), body);
   }
 }
 
-test('Astro dev synchronizes external uploads live and after restart', { timeout: 60000 }, async t => {
-  const root = await fixture(t);
-  const external = await temporaryDirectory(t);
-  const media = join(external, 'media');
-  await mkdir(media);
-  await writeFile(join(media, 'old.txt'), 'startup');
-  async function start(args) {
-    const child = spawn('pnpm', args, {
-      cwd: root,
-      env: { ...process.env, CONTENT_DIR: external, GITHUB_SHA: 'a'.repeat(40) },
-      detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let output = '';
-    child.stdout.on('data', data => { output += data; });
-    child.stderr.on('data', data => { output += data; });
-    const stop = async () => {
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      const exited = once(child, 'exit');
-      process.kill(-child.pid, 'SIGTERM');
-      await exited;
-    };
-    t.after(stop);
-    for (let attempt = 0; attempt < 200; attempt++) {
-      const url = output.match(/http:\/\/localhost:\d+/)?.[0];
-      if (url) return { url, stop };
-      if (child.exitCode !== null) throw new Error(output);
-      await setTimeout(50);
-    }
-    throw new Error(`Dev startup timed out: ${output}`);
-  }
-  async function served(url, path, expected) {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const response = await fetch(`${url}${path}`);
-      if (expected === null ? response.status === 404 : response.ok && await response.text() === expected) return;
-      await setTimeout(50);
-    }
-    assert.fail(`Did not serve ${path} as ${JSON.stringify(expected)}`);
-  }
-  const first = await start(['exec', 'astro', 'dev', '--port', '0']);
-  await served(first.url, '/content/media/old.txt', 'startup');
-  assert.equal((await fetch(`${first.url}/admin/`)).status, 200);
-  await writeFile(join(media, 'old.txt'), 'replacement');
-  await served(first.url, '/content/media/old.txt', 'replacement');
-  await mkdir(join(media, 'nested'));
-  await writeFile(join(media, 'nested/new.txt'), 'added');
-  await writeFile(join(media, 'README.md'), 'excluded');
-  await writeFile(join(media, 'nested/.gitkeep'), 'excluded');
-  await served(first.url, '/content/media/nested/new.txt', 'added');
-  await served(first.url, '/content/media/README.md', null);
-  await served(first.url, '/content/media/nested/.gitkeep', null);
-  await rm(join(media, 'old.txt'));
-  await served(first.url, '/content/media/old.txt', null);
-  await rm(media, { recursive: true });
-  await served(first.url, '/content/media/nested/new.txt', null);
-  await mkdir(media);
-  await writeFile(join(media, 'recreated.txt'), 'recreated');
-  await served(first.url, '/content/media/recreated.txt', 'recreated');
-  await first.stop();
-  await rm(media, { recursive: true });
-  const second = await start(['dev', '--port', '0']);
-  await served(second.url, '/content/media/recreated.txt', null);
-  await mkdir(media);
-  await writeFile(join(media, 'restart.txt'), 'restart');
-  await served(second.url, '/content/media/restart.txt', 'restart');
-  await second.stop();
-});
+function build(root, contentDirectory) {
+  const env = { ...process.env, GITHUB_SHA: 'a'.repeat(40) };
+  delete env.CONTENT_DIR;
+  if (contentDirectory !== undefined) env.CONTENT_DIR = contentDirectory;
+  const { status, stdout, stderr } = spawnSync('pnpm', ['build'], { cwd: root, env, encoding: 'utf8' });
+  if (status !== 0) throw new Error(`Build failed (${status})\n${stdout}\n${stderr}`);
+  return stdout + stderr;
+}
 
-test('build escapes artist names, preserves literal template text, and copies admin assets', async t => {
+const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'utf8');
+
+test('/ redirects to /es/ and admin assets are copied', async t => {
   const root = await fixture(t);
-  await mkdir(join(root, 'content/artists'), { recursive: true });
-  await writeFile(join(root, 'content/artists/artist.json'), JSON.stringify({
-    name: '  <script>alert("x")</script> & \' {{COMMIT_SHA}} $&  ',
-  }));
   build(root);
-  const html = await readFile(join(root, 'dist/index.html'), 'utf8');
-  assert.deepEqual(elements(html, 'li').map(text), ['  <script>alert("x")</script> & \' {{COMMIT_SHA}} $&  ']);
-  assert.equal(elements(html, 'script').length, 0);
-  assert.deepEqual(elements(html, 'code').map(text), ['a'.repeat(40)]);
+  assert.match(await page(root, ''), /url=\/es\//);
   for (const file of ['index.html', 'config.yml']) {
     assert.equal(await readFile(join(root, 'dist/admin', file), 'utf8'),
       await readFile(join(root, 'public/admin', file), 'utf8'));
   }
 });
 
-test('build supports both a missing artists directory and an empty collection', async t => {
+test('build escapes names, resolves relations, derives artist murals, and skips unknown artists', async t => {
   const root = await fixture(t);
-  build(root);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
-  await mkdir(join(root, 'content/artists'), { recursive: true });
-  build(root);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
+  const hostile = '  <script>alert("x")</script> & \' {{COMMIT_SHA}} $&  ';
+  await content(join(root, 'content'), {
+    artists: { 'a1.json': artist(hostile), 'a2.json': artist('Bea') },
+    murals: {
+      'm1.json': mural('Uno', ['a1', 'missing', 'a2']),
+      'm2.json': mural('Dos', ['a2']),
+    },
+  });
+  const output = build(root);
+  assert.match(output, /Mural m1 references unknown artist missing/);
+
+  const home = await page(root, 'es');
+  assert.deepEqual(items(home, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
+  assert.deepEqual(items(home, 'murals'), ['Dos (2020)', 'Uno (2020)']);
+  assert.equal(elements(home, 'script').length, 0);
+  assert.deepEqual(elements(home, 'code').map(text), ['a'.repeat(40)]);
+
+  assert.deepEqual(items(await page(root, 'es/murals/m1'), 'artists'), [hostile, 'Bea']);
+  assert.deepEqual(items(await page(root, 'en/artists/a2'), 'murals'), ['Dos (2020)', 'Uno (2020)']);
+  assert.deepEqual(items(await page(root, 'en/artists/a1'), 'murals'), ['Uno (2020)']);
 });
 
-test('build uses external content through absolute and relative paths without falling back to local artists', async t => {
+test('artist pages list own media plus only the mural media featuring them', async t => {
+  const root = await fixture(t);
+  const url = name => `https://pub-x.r2.dev/${name}`;
+  await content(join(root, 'content'), {
+    artists: {
+      'a.json': artist('A', { es: { images: [url('a-own.jpg'), url('shared.jpg')], audios: [url('a.mp3')] } }),
+      'b.json': artist('B'),
+      'c.json': artist('C'),
+    },
+    murals: {
+      'm.json': mural('M', ['a', 'b'], { es: {
+        images: [
+          { url: url('both.jpg'), featured_artists: ['a', 'b'] },
+          { url: url('only-b.jpg'), featured_artists: ['b'] },
+          { url: url('shared.jpg'), featured_artists: ['a'] },
+          { url: url('not-credited.jpg'), featured_artists: ['c'] },
+        ],
+        videos: [{ url: url('a.mp4'), featured_artists: ['a'] }],
+      } }),
+    },
+  });
+  const output = build(root);
+  assert.match(output, /Mural m tags .*not-credited\.jpg with artist c, who is not credited on it/);
+
+  const sources = (html, kind, tag) => elements(elements(html, 'section', kind)[0] ?? {}, tag)
+    .map(node => node.attrs.find(attr => attr.name === 'src').value);
+  const a = await page(root, 'es/artists/a');
+  assert.deepEqual(sources(a, 'images', 'img'), [url('a-own.jpg'), url('shared.jpg'), url('both.jpg')]);
+  assert.deepEqual(sources(a, 'audios', 'audio'), [url('a.mp3')]);
+  assert.deepEqual(sources(a, 'videos', 'video'), [url('a.mp4')]);
+  assert.deepEqual(elements(elements(a, 'section', 'images')[0], 'figcaption').map(text), ['M']);
+  assert.deepEqual(sources(await page(root, 'es/artists/b'), 'images', 'img'), [url('both.jpg'), url('only-b.jpg')]);
+  assert.deepEqual(sources(await page(root, 'es/artists/c'), 'images', 'img'), []);
+  assert.deepEqual(sources(await page(root, 'es/murals/m'), 'images', 'img'),
+    ['both.jpg', 'only-b.jpg', 'shared.jpg', 'not-credited.jpg'].map(url));
+});
+
+test('translated fields fall back to Spanish when English is empty', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: {
+      'a.json': artist('A', { es: { bio: 'Hola' }, en: { bio: 'Hello' } }),
+      'b.json': artist('B', { es: { bio: 'Solo español' }, en: { bio: '' } }),
+    },
+    murals: { 'm.json': mural('M', ['a'], { es: { description: 'Descripción' } }) },
+  });
+  build(root);
+  const bio = async path => elements(await page(root, path), 'p', 'bio').map(text);
+  assert.deepEqual(await bio('es/artists/a'), ['Hola']);
+  assert.deepEqual(await bio('en/artists/a'), ['Hello']);
+  assert.deepEqual(await bio('en/artists/b'), ['Solo español']);
+  assert.deepEqual(elements(await page(root, 'en/murals/m'), 'p', 'description').map(text), ['Descripción']);
+  assert.deepEqual(elements(await page(root, 'en'), 'h2').map(text), ['Murals', 'Artists']);
+});
+
+test('build supports missing and empty collection directories', async t => {
+  const root = await fixture(t);
+  build(root);
+  assert.match(await page(root, 'es'), /Todavía no hay murales\.[\s\S]*Todavía no hay artistas\./);
+  await content(join(root, 'content'), {});
+  for (const file of ['README.md', '.gitkeep']) await writeFile(join(root, 'content/artists', file), 'not JSON');
+  build(root);
+  assert.match(await page(root, 'en'), /No murals yet\.[\s\S]*No artists yet\./);
+});
+
+test('build uses external content through absolute and relative paths without falling back to local content', async t => {
   const root = await fixture(t);
   const external = join(await temporaryDirectory(t), 'content #1');
-  await mkdir(join(external, 'artists'), { recursive: true });
-  await mkdir(join(root, 'content/artists'), { recursive: true });
-  await writeFile(join(root, 'content/artists/local.json'), '{"name":"local only"}');
-  const artist = '{"name":"test <external>"}';
-  await writeFile(join(external, 'artists/artist #1.json'), artist);
+  await content(join(root, 'content'), { artists: { 'local.json': artist('local only') } });
+  await content(external, { artists: { 'ext.json': artist('test <external>') } });
 
   for (const directory of [external, relative(root, external)]) {
     build(root, directory);
-    const html = await readFile(join(root, 'dist/index.html'), 'utf8');
-    assert.deepEqual(elements(html, 'li').map(text), ['test <external>']);
+    const html = await page(root, 'es');
+    assert.deepEqual(items(html, 'artists'), ['test <external>']);
     assert.ok(!html.includes('local only'));
   }
-  assert.equal(await readFile(join(external, 'artists/artist #1.json'), 'utf8'), artist);
   build(root);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('local only'));
-});
-
-test('build copies external binary and nested media to the public path configured by the CMS', async t => {
-  const root = await fixture(t);
-  const external = await temporaryDirectory(t);
-  await mkdir(join(external, 'media/nested'), { recursive: true });
-  await mkdir(join(root, 'content/media'), { recursive: true });
-  await writeFile(join(root, 'content/media/local.png'), 'local only');
-  const image = Buffer.from([0, 255, 137, 80, 78, 71]);
-  await writeFile(join(external, 'media/nested/image #1.png'), image);
-  await writeFile(join(external, 'media/README.md'), 'auxiliary');
-  await writeFile(join(external, 'media/nested/.gitkeep'), 'auxiliary');
-
-  build(root, external);
-  const config = await readFile(join(root, 'dist/admin/config.yml'), 'utf8');
-  const mediaFolder = config.match(/^media_folder: (\S+)$/m)[1];
-  const publicFolder = config.match(/^public_folder: (\S+)$/m)?.[1] ?? `/${mediaFolder}`;
-  assert.equal(publicFolder, '/content/media');
-  const publicDirectory = join(root, 'dist', publicFolder.slice(1));
-  assert.deepEqual(await readFile(join(publicDirectory, 'nested/image #1.png')), image);
-  for (const file of ['local.png', 'README.md', 'nested/.gitkeep']) {
-    await assert.rejects(stat(join(publicDirectory, file)), { code: 'ENOENT' });
-  }
-  assert.deepEqual(await readFile(join(external, 'media/nested/image #1.png')), image);
-});
-
-test('direct Astro builds prepare media and remove deleted artists and media', async t => {
-  const root = await fixture(t);
-  const external = await temporaryDirectory(t);
-  await mkdir(join(external, 'artists'));
-  await mkdir(join(external, 'media'));
-  await writeFile(join(external, 'artists/artist.json'), '{"name":"test"}');
-  await writeFile(join(external, 'media/image.png'), 'image');
-  build(root, external, true);
-  assert.deepEqual(elements(await readFile(join(root, 'dist/index.html'), 'utf8'), 'li').map(text), ['test']);
-  assert.equal(await readFile(join(root, 'dist/content/media/image.png'), 'utf8'), 'image');
-
-  await writeFile(join(external, 'media/image.png'), 'replacement');
-  build(root, external, true);
-  assert.equal(await readFile(join(root, 'dist/content/media/image.png'), 'utf8'), 'replacement');
-
-  await rm(join(external, 'artists/artist.json'));
-  await rm(join(external, 'media'), { recursive: true });
-  build(root, external, true);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
-  await assert.rejects(stat(join(root, 'dist/content/media')), { code: 'ENOENT' });
-});
-
-test('build supports external empty collections and ignores auxiliary artist files', async t => {
-  const root = await fixture(t);
-  const external = await temporaryDirectory(t);
-  build(root, external);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
-  await mkdir(join(external, 'artists'));
-  build(root, external);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
-  for (const file of ['README.md', '.gitkeep']) {
-    await writeFile(join(external, 'artists', file), 'not JSON');
-  }
-  build(root, external);
-  assert.ok((await readFile(join(root, 'dist/index.html'), 'utf8')).includes('No artists yet.'));
+  assert.deepEqual(items(await page(root, 'es'), 'artists'), ['local only']);
 });
 
 test('build rejects invalid content paths instead of generating an empty site', async t => {
@@ -238,47 +198,62 @@ test('build rejects invalid content paths instead of generating an empty site', 
   }
 });
 
-test('build rejects malformed artist JSON and invalid names', async t => {
+test('build rejects malformed or invalid artists', async t => {
   const root = await fixture(t);
   const external = await temporaryDirectory(t);
-  await mkdir(join(external, 'artists'));
-  const artist = join(external, 'artists/artist.json');
-  await writeFile(artist, '{"name":"valid"}');
+  await content(external, { artists: { 'a.json': artist('valid') } });
   build(root, external);
 
-  for (const value of ['{broken', '{}', '{"name":" "}', '{"name":123}', 'null']) {
-    await writeFile(artist, value);
-    assert.throws(() => build(root, external));
+  for (const value of ['{broken', '{}', '{"name":"flat"}', artist(' '), '{"es":{"name":123}}', 'null',
+    artist('x', { es: { images: ['not a url'] } }),
+    artist('x', { es: { links: [{ platform: 'Web', url: 'javascript:alert(1)' }] } })]) {
+    await writeFile(join(external, 'artists/a.json'), value);
+    assert.throws(() => build(root, external), undefined, value);
   }
 });
 
-test('build rejects a media path that is not a directory', async t => {
+test('build rejects invalid murals', async t => {
   const root = await fixture(t);
   const external = await temporaryDirectory(t);
-  await writeFile(join(external, 'media'), 'not a directory');
-  assert.throws(() => build(root, external), /Content media must be a directory/);
+  await content(external, { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
+  build(root, external);
+
+  const location = { address: 'Calle 1', lat: 0, lng: 0 };
+  for (const es of [
+    { title: ' ' },
+    { year: 2020.5 },
+    { year: '2020' },
+    { artists: [] },
+    { location: { ...location, lat: 91 } },
+    { location: { ...location, lng: -181 } },
+    { location: { ...location, address: '' } },
+    { videos: [{ url: 'ftp://example.com/v.mp4', featured_artists: ['a'] }] },
+    { images: [{ url: 'https://example.com/i.jpg', featured_artists: [] }] },
+    { images: [{ url: 'https://example.com/i.jpg' }] },
+    { images: ['https://example.com/i.jpg'] },
+  ]) {
+    await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es }));
+    assert.throws(() => build(root, external), undefined, JSON.stringify(es));
+  }
 });
 
-test('cached builds switch content roots, preserve filename ordering, and clear missing directories', async t => {
+test('cached builds switch content roots and clear missing directories', async t => {
   const root = await fixture(t);
   const a = join(root, 'snapshot-a');
   const b = join(root, 'snapshot-b');
-  for (const directory of [a, b]) await mkdir(join(directory, 'artists'), { recursive: true });
-  await writeFile(join(a, 'artists/old.json'), '{"name":"old"}');
+  await content(a, { artists: { 'old.json': artist('old') } });
   build(root, a);
-  const entries = [['a.json', 'lowercase'], ['A.json', 'uppercase'], ['a!.json', 'punctuation']];
-  for (const [file, name] of entries) await writeFile(join(b, 'artists', file), JSON.stringify({ name }));
+  await content(b, { artists: { 'x.json': artist('Zoe'), 'y.json': artist('ana'), 'z.json': artist('Álvaro') } });
   await mkdir(join(b, 'artists/nested'));
   await writeFile(join(b, 'artists/nested/ignored.json'), '{broken');
   build(root, b);
-  assert.deepEqual(elements(await readFile(join(root, 'dist/index.html'), 'utf8'), 'li').map(text),
-    ['uppercase', 'punctuation', 'lowercase']);
-  await assert.rejects(stat(join(root, 'dist/content/artists')), { code: 'ENOENT' });
+  assert.deepEqual(items(await page(root, 'es'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
+  await assert.rejects(stat(join(root, 'dist/es/artists/old')), { code: 'ENOENT' });
   await rm(join(b, 'artists'), { recursive: true });
   for (const directory of [b, undefined]) {
     build(root, directory);
-    const html = await readFile(join(root, 'dist/index.html'), 'utf8');
-    assert.deepEqual(elements(html, 'li'), []);
-    assert.match(html, /No artists yet\./);
+    const html = await page(root, 'es');
+    assert.deepEqual(items(html, 'artists'), []);
+    assert.match(html, /Todavía no hay artistas\./);
   }
 });

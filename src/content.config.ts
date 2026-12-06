@@ -4,15 +4,20 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { resolveContentDirectory } from '../scripts/content-path.mjs';
 import { artistSchema } from './artist/domain';
+import { muralSchema } from './mural/domain';
 
-const artists = defineCollection({
-  // glob also removes cached entries when this directory no longer exists.
-  loader: glob({
+const contentDirectory = await resolveContentDirectory();
+
+// glob also removes cached entries when the directory no longer exists.
+// IDs are the CMS slugs (UUIDs): filenames without the extension.
+const jsonFolder = (name: string) =>
+  glob({
     pattern: '*.json',
-    base: pathToFileURL(join(await resolveContentDirectory(), 'artists')),
-    generateId: ({ entry }) => entry,
-  }),
-  schema: artistSchema,
-});
+    base: pathToFileURL(join(contentDirectory, name)),
+    generateId: ({ entry }) => entry.replace(/\.json$/, ''),
+  });
 
-export const collections = { artists };
+const artists = defineCollection({ loader: jsonFolder('artists'), schema: artistSchema });
+const murals = defineCollection({ loader: jsonFolder('murals'), schema: muralSchema });
+
+export const collections = { artists, murals };
