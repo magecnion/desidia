@@ -6,7 +6,6 @@ backend:
   base_url: https://sveltia-cms-auth.idurly.workers.dev/
 
 # No media_folder: uploads go only to Cloudflare R2.
-# TODO: replace the placeholders. Use a token scoped to this bucket; its secret is entered in the browser.
 media_libraries:
   cloudflare_r2:
     access_key_id: d65918cc124dd01e285187f0d67115e2
@@ -120,6 +119,12 @@ collections:
             min: -180
             max: 180
             hint: Second number from Google Maps (-180 to 180).
+      # Normalized { x, y } in 0..1 from the illustration's top-left corner; see src/map/.
+      - name: position
+        label: Position on the illustration
+        widget: poi-editor
+        # TODO: make required once every existing mural is placed (and in muralSchema).
+        required: false
       - name: description
         label: Description
         widget: text

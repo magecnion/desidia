@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Desidia Content Manager</title>
-    <script src="https://unpkg.com/@sveltia/cms@0.262.2/dist/sveltia-cms.js" defer></script>
+    <script is:inline src="https://unpkg.com/@sveltia/cms@0.262.2/dist/sveltia-cms.js" defer></script>
+    <!-- Bundled module; runs after the deferred CMS script, so `window.CMS` exists. -->
+    <script>
+      import '../../admin/poi-editor';
+    </script>
   </head>
   <body></body>
 </html>

@@ -75,14 +75,22 @@ function build(root, contentDirectory) {
 
 const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'utf8');
 
-test('/ redirects to /es/ and admin assets are copied', async t => {
+test('/ redirects to /es/ and the CMS is served at /admin/ with the bundled field type after it', async t => {
   const root = await fixture(t);
   build(root);
   assert.match(await page(root, ''), /url=\/es\//);
-  for (const file of ['index.html', 'config.yml']) {
-    assert.equal(await readFile(join(root, 'dist/admin', file), 'utf8'),
-      await readFile(join(root, 'public/admin', file), 'utf8'));
-  }
+  assert.equal(await readFile(join(root, 'dist/admin/config.yml'), 'utf8'),
+    await readFile(join(root, 'public/admin/config.yml'), 'utf8'));
+
+  const admin = await page(root, 'admin');
+  const sources = elements(admin, 'script').map(node => node.attrs.find(attr => attr.name === 'src')?.value);
+  assert.equal(sources.length, 2);
+  assert.match(sources[0], /^https:\/\/unpkg\.com\/@sveltia\/cms@/);
+  assert.match(sources[1], /^\/_astro\/.+\.js$/);
+  const bundle = await readFile(join(root, 'dist', sources[1]), 'utf8');
+  assert.match(bundle, /poi-editor/);
+  assert.ok(elements(admin, 'link').some(node =>
+    node.attrs.some(attr => attr.name === 'rel' && attr.value === 'stylesheet')), 'Leaflet CSS is linked');
 });
 
 test('build escapes names, resolves relations, derives artist murals, and skips unknown artists', async t => {
@@ -217,6 +225,10 @@ test('build rejects invalid murals', async t => {
   const external = await temporaryDirectory(t);
   await content(external, { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
   build(root, external);
+  for (const position of [null, { x: 0, y: 1 }]) {
+    await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es: { position } }));
+    build(root, external);
+  }
 
   const location = { address: 'Calle 1', lat: 0, lng: 0 };
   for (const es of [
@@ -231,6 +243,10 @@ test('build rejects invalid murals', async t => {
     { images: [{ url: 'https://example.com/i.jpg', featured_artists: [] }] },
     { images: [{ url: 'https://example.com/i.jpg' }] },
     { images: ['https://example.com/i.jpg'] },
+    { position: { x: 1.1, y: 0 } },
+    { position: { x: 0.5, y: -0.1 } },
+    { position: { x: 0.5 } },
+    { position: { x: '0.5', y: 0.5 } },
   ]) {
     await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es }));
     assert.throws(() => build(root, external), undefined, JSON.stringify(es));
