@@ -122,9 +122,7 @@ collections:
       # Normalized { x, y } in 0..1 from the illustration's top-left corner; see src/map/.
       - name: position
         label: Position on the illustration
-        widget: poi-editor
-        # TODO: make required once every existing mural is placed (and in muralSchema).
-        required: false
+        widget: mural-placement
       - name: description
         label: Description
         widget: text

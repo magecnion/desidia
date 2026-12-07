@@ -20,7 +20,7 @@ declare global {
 const { createElement: h, useEffect, useRef, useImperativeHandle } = window.CMS.React;
 
 /** Places a single mural on the illustration: click to place, drag to move. */
-function PoiEditor({ value, onChange, forID, ref }: ControlProps) {
+function MuralPlacement({ value, onChange, forID, ref }: ControlProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const map = useRef<L.Map | null>(null);
   const marker = useRef<L.Marker | null>(null);
@@ -84,4 +84,4 @@ function PoiEditor({ value, onChange, forID, ref }: ControlProps) {
   );
 }
 
-window.CMS.registerFieldType('poi-editor', PoiEditor);
+window.CMS.registerFieldType('mural-placement', MuralPlacement);

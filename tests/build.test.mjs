@@ -35,7 +35,7 @@ function items(html, className) {
 
 const artist = (name, extra = {}) => JSON.stringify({ es: { name, ...extra.es }, ...(extra.en && { en: extra.en }) });
 const mural = (title, artists, extra = {}) => JSON.stringify({
-  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, artists, ...extra.es },
+  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, position: { x: 0.5, y: 0.5 }, artists, ...extra.es },
   ...(extra.en && { en: extra.en }),
 });
 
@@ -88,7 +88,7 @@ test('/ redirects to /es/ and the CMS is served at /admin/ with the bundled fiel
   assert.match(sources[0], /^https:\/\/unpkg\.com\/@sveltia\/cms@/);
   assert.match(sources[1], /^\/_astro\/.+\.js$/);
   const bundle = await readFile(join(root, 'dist', sources[1]), 'utf8');
-  assert.match(bundle, /poi-editor/);
+  assert.match(bundle, /mural-placement/);
   assert.ok(elements(admin, 'link').some(node =>
     node.attrs.some(attr => attr.name === 'rel' && attr.value === 'stylesheet')), 'Leaflet CSS is linked');
 });
@@ -172,14 +172,11 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(elements(await page(root, 'en'), 'h2').map(text), ['Murals', 'Artists']);
 });
 
-test('map page lists placed murals as popups and bundles Leaflet only there', async t => {
+test('map page lists murals as popups and bundles Leaflet only there', async t => {
   const root = await fixture(t);
   await content(join(root, 'content'), {
     artists: { 'a.json': artist('<Ana>'), 'b.json': artist('Bea') },
-    murals: {
-      'm1.json': mural('Uno', ['a', 'b'], { es: { position: { x: 0.25, y: 0.75 } } }),
-      'm2.json': mural('Sin colocar', ['a']),
-    },
+    murals: { 'm1.json': mural('Uno', ['a', 'b'], { es: { position: { x: 0.25, y: 0.75 } } }) },
   });
   build(root);
 
@@ -188,7 +185,7 @@ test('map page lists placed murals as popups and bundles Leaflet only there', as
 
   const map = await page(root, 'en/map');
   const [item, ...rest] = elements(map, 'li');
-  assert.equal(rest.length, 0, 'unplaced murals are left out');
+  assert.equal(rest.length, 0);
   const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
   assert.deepEqual([attr(item, 'data-x'), attr(item, 'data-y')], ['0.25', '0.75']);
   const [popup] = elements(item, 'article', 'mural-popup');
@@ -261,10 +258,8 @@ test('build rejects invalid murals', async t => {
   const external = await temporaryDirectory(t);
   await content(external, { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
   build(root, external);
-  for (const position of [null, { x: 0, y: 1 }]) {
-    await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es: { position } }));
-    build(root, external);
-  }
+  await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es: { position: { x: 0, y: 1 } } }));
+  build(root, external);
 
   const location = { address: 'Calle 1', lat: 0, lng: 0 };
   for (const es of [
@@ -279,6 +274,8 @@ test('build rejects invalid murals', async t => {
     { images: [{ url: 'https://example.com/i.jpg', featured_artists: [] }] },
     { images: [{ url: 'https://example.com/i.jpg' }] },
     { images: ['https://example.com/i.jpg'] },
+    { position: undefined },
+    { position: null },
     { position: { x: 1.1, y: 0 } },
     { position: { x: 0.5, y: -0.1 } },
     { position: { x: 0.5 } },
