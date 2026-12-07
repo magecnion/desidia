@@ -172,6 +172,42 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(elements(await page(root, 'en'), 'h2').map(text), ['Murals', 'Artists']);
 });
 
+test('map page lists placed murals as popups and bundles Leaflet only there', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('<Ana>'), 'b.json': artist('Bea') },
+    murals: {
+      'm1.json': mural('Uno', ['a', 'b'], { es: { position: { x: 0.25, y: 0.75 } } }),
+      'm2.json': mural('Sin colocar', ['a']),
+    },
+  });
+  build(root);
+
+  const home = await page(root, 'en');
+  assert.ok(elements(home, 'a').some(node => node.attrs.some(attr => attr.name === 'href' && attr.value === '/en/map/')));
+
+  const map = await page(root, 'en/map');
+  const [item, ...rest] = elements(map, 'li');
+  assert.equal(rest.length, 0, 'unplaced murals are left out');
+  const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
+  assert.deepEqual([attr(item, 'data-x'), attr(item, 'data-y')], ['0.25', '0.75']);
+  const [popup] = elements(item, 'article', 'mural-popup');
+  assert.deepEqual(elements(popup, 'a').map(node => [attr(node, 'href'), text(node)]), [
+    ['/en/murals/m1/', 'Uno'],
+    ['/en/artists/a/', '<Ana>'],
+    ['/en/artists/b/', 'Bea'],
+    ['https://www.google.com/maps/search/?api=1&query=39.47,-0.37', 'View on Google Maps'],
+  ]);
+  assert.match(text(popup), /Year: 2020/);
+
+  const sources = elements(map, 'script').map(node => attr(node, 'src'));
+  assert.equal(sources.length, 1);
+  const script = await readFile(join(root, 'dist', sources[0]), 'utf8');
+  for (const used of ['visitor-map', 'bindPopup']) assert.ok(script.includes(used), used);
+  assert.equal(elements(home, 'script').length, 0);
+  assert.ok(!elements(home, 'link').some(node => attr(node, 'rel') === 'stylesheet'), 'Leaflet CSS stays off other pages');
+});
+
 test('build supports missing and empty collection directories', async t => {
   const root = await fixture(t);
   build(root);

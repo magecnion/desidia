@@ -14,6 +14,7 @@ const { murals, artists } = await loadCatalog();
 <Layout lang={lang} title="Desidia">
   <h1>Desidia</h1>
   <h2>{t.murals}</h2>
+  <p><a href={localePath(lang, 'map')}>{t.map}</a></p>
   {murals.length ? (
     <ul class="murals">
       {murals.map((mural) => (

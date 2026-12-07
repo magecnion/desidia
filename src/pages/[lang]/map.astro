@@ -1,0 +1,67 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { loadCatalog } from '../../catalog';
+import { localePath, locales, ui, type Locale } from '../../i18n';
+import { mapUrl } from '../../mural/domain';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = ui[lang];
+// Murals are optional on the map until every one is placed (see plans/mural-placement-editor.md).
+const murals = (await loadCatalog()).murals.filter((mural) => mural.position);
+---
+<Layout lang={lang} title={t.map} segments={['map']} wide>
+  <h1>{t.map}</h1>
+  <div id="visitor-map" class="visitor-map" role="region" aria-label={t.map}></div>
+  {/* Popup contents; the script moves them into the map. Without JavaScript they remain as a list. */}
+  {murals.length ? (
+    <ul class="map-murals">
+      {murals.map((mural) => (
+        <li data-x={mural.position!.x} data-y={mural.position!.y}>
+          <article class="mural-popup">
+            <h2><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a></h2>
+            <p>{t.year}: {mural.year}</p>
+            <p>{t.artists}: {mural.artists.map((artist, index) => (
+              <>{index > 0 && ', '}<a href={localePath(lang, 'artists', artist.id)}>{artist.name}</a></>
+            ))}</p>
+            <p><a href={mapUrl(mural.location)}>{t.openMap}</a></p>
+          </article>
+        </li>
+      ))}
+    </ul>
+  ) : <p>{t.noMurals}</p>}
+</Layout>
+
+<style>
+  .visitor-map { max-width: none; height: 70vh; min-height: 300px; background: #eee; }
+  .mural-popup h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+  .mural-popup p { margin: 0.25rem 0; }
+</style>
+
+<script>
+  import L from 'leaflet';
+  import { createIllustrationMap, isPosition, markerIcon, toLatLng } from '../../map/base-layer';
+  import { illustration } from '../../map/illustration';
+
+  const list = document.querySelector<HTMLUListElement>('.map-murals');
+  const markers = [...(list?.querySelectorAll('li') ?? [])].flatMap((item) => {
+    const position = { x: Number(item.dataset.x), y: Number(item.dataset.y) };
+    const popup = item.querySelector<HTMLElement>('.mural-popup');
+    if (!isPosition(position) || !popup) return [];
+    const marker = L.marker(toLatLng(position, illustration), {
+      icon: markerIcon,
+      title: popup.querySelector('h2')?.textContent ?? '',
+      keyboard: true,
+    });
+    return [marker.bindPopup(popup)];
+  });
+  list?.remove();
+
+  // Opens on the area with murals; zooming out shows the whole illustration.
+  const focus = L.latLngBounds(markers.map((marker) => marker.getLatLng()));
+  const map = createIllustrationMap(document.getElementById('visitor-map')!, illustration, focus);
+  for (const marker of markers) marker.addTo(map);
+</script>
