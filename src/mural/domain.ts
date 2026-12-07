@@ -13,6 +13,7 @@ export const muralSchema = z
         lat: z.number().min(-90).max(90),
         lng: z.number().min(-180).max(180),
       }),
+      position: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
       description: optionalText,
       artists: z.array(z.string()).min(1, 'Mural must have at least one artist'),
       images: taggedMediaList,
