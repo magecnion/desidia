@@ -1,0 +1,45 @@
+---
+import { commitSha } from '../../scripts/commit.mjs';
+import { localePath, locales, ui, type Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  /** Path segments after the locale, used to link this page in other languages. */
+  segments?: string[];
+}
+
+const { lang, title, segments = [] } = Astro.props;
+const sha = commitSha();
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
+    <style is:global>
+      body { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6; }
+      img, video { max-width: 100%; height: auto; }
+      code { overflow-wrap: anywhere; }
+      header, footer { display: flex; justify-content: space-between; gap: 1rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href={localePath(lang)}>Desidia</a>
+      <nav>
+        {locales.filter((locale) => locale !== lang).map((locale) => (
+          <a href={localePath(locale, ...segments)} hreflang={locale} lang={locale}>{ui[locale].language}</a>
+        ))}
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>
+      <small>{ui[lang].commit}: <code>{sha}</code></small>
+    </footer>
+  </body>
+</html>
