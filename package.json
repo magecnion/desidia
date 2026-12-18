@@ -9,7 +9,7 @@
   "packageManager": "pnpm@12.18.0",
   "scripts": {
     "build": "astro check && astro build",
-    "dev": "astro dev",
+    "dev": "astro dev --force",
     "preview": "pnpm run build && wrangler dev",
     "test": "node --test"
   },

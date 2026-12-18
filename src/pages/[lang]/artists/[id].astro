@@ -1,0 +1,38 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import MediaSections from '../../../components/MediaSections.astro';
+import { loadCatalog } from '../../../catalog';
+import type { Artist } from '../../../artist/domain';
+import { localePath, localize, locales, ui, type Locale } from '../../../i18n';
+
+export async function getStaticPaths() {
+  const { artists } = await loadCatalog();
+  return locales.flatMap((lang) => artists.map((artist) => ({ params: { lang, id: artist.id }, props: { artist } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const { artist } = Astro.props as { artist: Artist };
+const t = ui[lang];
+const bio = localize(artist.bio, lang);
+---
+<Layout lang={lang} title={artist.name} segments={['artists', artist.id]}>
+  <h1>{artist.name}</h1>
+  {bio && <p class="bio">{bio}</p>}
+  <MediaSections lang={lang} media={artist} />
+  {artist.links.length > 0 && (
+    <section>
+      <h2>{t.links}</h2>
+      <ul class="links">
+        {artist.links.map((link) => <li><a href={link.url} rel="noopener">{link.platform}</a></li>)}
+      </ul>
+    </section>
+  )}
+  <h2>{t.murals}</h2>
+  {artist.murals.length ? (
+    <ul class="murals">
+      {artist.murals.map((mural) => (
+        <li><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a> ({mural.year})</li>
+      ))}
+    </ul>
+  ) : <p>{t.noMurals}</p>}
+</Layout>

@@ -1,0 +1,30 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { loadCatalog } from '../../catalog';
+import { localePath, locales, ui, type Locale } from '../../i18n';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const t = ui[lang];
+const { murals, artists } = await loadCatalog();
+---
+<Layout lang={lang} title="Desidia">
+  <h1>Desidia</h1>
+  <h2>{t.murals}</h2>
+  {murals.length ? (
+    <ul class="murals">
+      {murals.map((mural) => (
+        <li><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a> ({mural.year})</li>
+      ))}
+    </ul>
+  ) : <p>{t.noMurals}</p>}
+  <h2>{t.artists}</h2>
+  {artists.length ? (
+    <ul class="artists">
+      {artists.map((artist) => <li><a href={localePath(lang, 'artists', artist.id)}>{artist.name}</a></li>)}
+    </ul>
+  ) : <p>{t.noArtists}</p>}
+</Layout>
