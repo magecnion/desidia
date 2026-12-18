@@ -1,0 +1,27 @@
+---
+import { localePath, ui, type Locale } from '../i18n';
+import { mediaKinds, type MediaKind } from '../media';
+
+type Item = { url: string; mural?: { id: string; title: string } };
+
+interface Props {
+  lang: Locale;
+  media: Record<MediaKind, Item[]>;
+}
+
+const { lang, media } = Astro.props;
+const t = ui[lang];
+---
+{mediaKinds.filter((kind) => media[kind].length > 0).map((kind) => (
+  <section class={kind}>
+    <h2>{t[kind]}</h2>
+    {media[kind].map(({ url, mural }) => (
+      <figure>
+        {kind === 'images' && <img src={url} alt="" loading="lazy">}
+        {kind === 'audios' && <audio controls preload="none" src={url}></audio>}
+        {kind === 'videos' && <video controls preload="metadata" src={url}></video>}
+        {mural && <figcaption><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a></figcaption>}
+      </figure>
+    ))}
+  </section>
+))}
