@@ -119,6 +119,10 @@ collections:
             min: -180
             max: 180
             hint: Second number from Google Maps (-180 to 180).
+      # Normalized { x, y } in 0..1 from the illustration's top-left corner; see src/map/.
+      - name: position
+        label: Position on the illustration
+        widget: mural-placement
       - name: description
         label: Description
         widget: text
