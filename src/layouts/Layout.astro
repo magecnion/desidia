@@ -7,9 +7,11 @@ interface Props {
   title: string;
   /** Path segments after the locale, used to link this page in other languages. */
   segments?: string[];
+  /** Lets direct children of `<main>` opt out of the text column with `max-width: none`. */
+  wide?: boolean;
 }
 
-const { lang, title, segments = [] } = Astro.props;
+const { lang, title, segments = [], wide = false } = Astro.props;
 const sha = commitSha();
 ---
 <!doctype html>
@@ -20,7 +22,9 @@ const sha = commitSha();
     <title>{title}</title>
     {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
     <style is:global>
-      body { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6; }
+      body { margin: 0; padding: 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6; }
+      body > *, main.wide > * { max-width: 48rem; margin-inline: auto; }
+      main.wide { max-width: none; }
       img, video { max-width: 100%; height: auto; }
       code { overflow-wrap: anywhere; }
       header, footer { display: flex; justify-content: space-between; gap: 1rem; }
@@ -35,7 +39,7 @@ const sha = commitSha();
         ))}
       </nav>
     </header>
-    <main>
+    <main class:list={{ wide }}>
       <slot />
     </main>
     <footer>

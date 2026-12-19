@@ -35,7 +35,7 @@ function items(html, className) {
 
 const artist = (name, extra = {}) => JSON.stringify({ es: { name, ...extra.es }, ...(extra.en && { en: extra.en }) });
 const mural = (title, artists, extra = {}) => JSON.stringify({
-  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, artists, ...extra.es },
+  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, position: { x: 0.5, y: 0.5 }, artists, ...extra.es },
   ...(extra.en && { en: extra.en }),
 });
 
@@ -75,14 +75,22 @@ function build(root, contentDirectory) {
 
 const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'utf8');
 
-test('/ redirects to /es/ and admin assets are copied', async t => {
+test('/ redirects to /es/ and the CMS is served at /admin/ with the bundled field type after it', async t => {
   const root = await fixture(t);
   build(root);
   assert.match(await page(root, ''), /url=\/es\//);
-  for (const file of ['index.html', 'config.yml']) {
-    assert.equal(await readFile(join(root, 'dist/admin', file), 'utf8'),
-      await readFile(join(root, 'public/admin', file), 'utf8'));
-  }
+  assert.equal(await readFile(join(root, 'dist/admin/config.yml'), 'utf8'),
+    await readFile(join(root, 'public/admin/config.yml'), 'utf8'));
+
+  const admin = await page(root, 'admin');
+  const sources = elements(admin, 'script').map(node => node.attrs.find(attr => attr.name === 'src')?.value);
+  assert.equal(sources.length, 2);
+  assert.match(sources[0], /^https:\/\/unpkg\.com\/@sveltia\/cms@/);
+  assert.match(sources[1], /^\/_astro\/.+\.js$/);
+  const bundle = await readFile(join(root, 'dist', sources[1]), 'utf8');
+  assert.match(bundle, /mural-placement/);
+  assert.ok(elements(admin, 'link').some(node =>
+    node.attrs.some(attr => attr.name === 'rel' && attr.value === 'stylesheet')), 'Leaflet CSS is linked');
 });
 
 test('build escapes names, resolves relations, derives artist murals, and skips unknown artists', async t => {
@@ -164,6 +172,39 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(elements(await page(root, 'en'), 'h2').map(text), ['Murals', 'Artists']);
 });
 
+test('map page lists murals as popups and bundles Leaflet only there', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('<Ana>'), 'b.json': artist('Bea') },
+    murals: { 'm1.json': mural('Uno', ['a', 'b'], { es: { position: { x: 0.25, y: 0.75 } } }) },
+  });
+  build(root);
+
+  const home = await page(root, 'en');
+  assert.ok(elements(home, 'a').some(node => node.attrs.some(attr => attr.name === 'href' && attr.value === '/en/map/')));
+
+  const map = await page(root, 'en/map');
+  const [item, ...rest] = elements(map, 'li');
+  assert.equal(rest.length, 0);
+  const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
+  assert.deepEqual([attr(item, 'data-x'), attr(item, 'data-y')], ['0.25', '0.75']);
+  const [popup] = elements(item, 'article', 'mural-popup');
+  assert.deepEqual(elements(popup, 'a').map(node => [attr(node, 'href'), text(node)]), [
+    ['/en/murals/m1/', 'Uno'],
+    ['/en/artists/a/', '<Ana>'],
+    ['/en/artists/b/', 'Bea'],
+    ['https://www.google.com/maps/search/?api=1&query=39.47,-0.37', 'View on Google Maps'],
+  ]);
+  assert.match(text(popup), /Year: 2020/);
+
+  const sources = elements(map, 'script').map(node => attr(node, 'src'));
+  assert.equal(sources.length, 1);
+  const script = await readFile(join(root, 'dist', sources[0]), 'utf8');
+  for (const used of ['visitor-map', 'bindPopup']) assert.ok(script.includes(used), used);
+  assert.equal(elements(home, 'script').length, 0);
+  assert.ok(!elements(home, 'link').some(node => attr(node, 'rel') === 'stylesheet'), 'Leaflet CSS stays off other pages');
+});
+
 test('build supports missing and empty collection directories', async t => {
   const root = await fixture(t);
   build(root);
@@ -217,6 +258,8 @@ test('build rejects invalid murals', async t => {
   const external = await temporaryDirectory(t);
   await content(external, { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
   build(root, external);
+  await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es: { position: { x: 0, y: 1 } } }));
+  build(root, external);
 
   const location = { address: 'Calle 1', lat: 0, lng: 0 };
   for (const es of [
@@ -231,6 +274,12 @@ test('build rejects invalid murals', async t => {
     { images: [{ url: 'https://example.com/i.jpg', featured_artists: [] }] },
     { images: [{ url: 'https://example.com/i.jpg' }] },
     { images: ['https://example.com/i.jpg'] },
+    { position: undefined },
+    { position: null },
+    { position: { x: 1.1, y: 0 } },
+    { position: { x: 0.5, y: -0.1 } },
+    { position: { x: 0.5 } },
+    { position: { x: '0.5', y: 0.5 } },
   ]) {
     await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es }));
     assert.throws(() => build(root, external), undefined, JSON.stringify(es));
