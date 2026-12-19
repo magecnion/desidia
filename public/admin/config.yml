@@ -5,7 +5,19 @@ backend:
   skip_ci: false
   base_url: https://sveltia-cms-auth.idurly.workers.dev/
 
-media_folder: content/media
+# No media_folder: uploads go only to Cloudflare R2.
+# TODO: replace the placeholders. Use a token scoped to this bucket; its secret is entered in the browser.
+media_libraries:
+  cloudflare_r2:
+    access_key_id: d65918cc124dd01e285187f0d67115e2
+    bucket: desidia
+    account_id: d61f3fd3a0fb4b69aaf2e824dac666bb
+    public_url: https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev
+
+i18n:
+  structure: single_file
+  locales: [es, en]
+  default_locale: es
 
 editor:
   preview: false
@@ -21,8 +33,139 @@ collections:
     extension: json
     identifier_field: name
     slug: "{{uuid}}"
+    i18n: true
     fields:
       - name: name
         label: Name
         widget: string
-        required: true
+        unique: true
+      - name: bio
+        label: Bio
+        widget: text
+        i18n: true
+        required: false
+      # The artist's own media; mural media featuring the artist is added to their page at build time.
+      - name: images
+        label: Images
+        widget: image
+        multiple: true
+        required: false
+      - name: audios
+        label: Audio
+        widget: file
+        multiple: true
+        accept: audio/*
+        required: false
+      - name: videos
+        label: Videos
+        widget: file
+        multiple: true
+        accept: video/*
+        required: false
+      - name: links
+        label: Links
+        widget: list
+        required: false
+        fields:
+          - name: platform
+            label: Platform
+            widget: string
+            hint: For example Instagram or Web.
+          - name: url
+            label: URL
+            widget: string
+            type: url
+  - name: murals
+    label: Murals
+    label_singular: Mural
+    folder: content/murals
+    create: true
+    delete: true
+    format: json
+    extension: json
+    identifier_field: title
+    slug: "{{uuid}}"
+    i18n: true
+    fields:
+      - name: title
+        label: Title
+        widget: string
+        unique: true
+        hint: Must be unique; disambiguate repeated titles such as "Sin título".
+      - name: year
+        label: Year
+        widget: number
+        value_type: int
+      - name: location
+        label: Location
+        widget: object
+        hint: >-
+          In Google Maps, right-click the mural's spot and click the numbers shown first to copy them.
+          They look like "39.4699, -0.3763": the first number is the latitude, the second the longitude.
+        fields:
+          - name: address
+            label: Address
+            widget: string
+          - name: lat
+            label: Latitude
+            widget: number
+            value_type: float
+            min: -90
+            max: 90
+            hint: First number from Google Maps (-90 to 90).
+          - name: lng
+            label: Longitude
+            widget: number
+            value_type: float
+            min: -180
+            max: 180
+            hint: Second number from Google Maps (-180 to 180).
+      - name: description
+        label: Description
+        widget: text
+        i18n: true
+        required: false
+      - name: artists
+        label: Artists
+        widget: relation
+        collection: artists
+        multiple: true
+      # Each media item features one or more of the mural's artists and also appears on their pages.
+      # The picker only offers artists already selected in Artists above.
+      - name: images
+        label: Images
+        label_singular: Image
+        widget: list
+        required: false
+        thumbnail: url
+        summary: "{{featured_artists}}"
+        fields:
+          - { name: url, label: Image, widget: image }
+          - &featured_artists
+            name: featured_artists
+            label: Featured artists
+            widget: relation
+            collection: artists
+            multiple: true
+            filters:
+              - field: slug
+                values: ["{{fields.artists}}"]
+      - name: audios
+        label: Audio
+        label_singular: Audio
+        widget: list
+        required: false
+        summary: "{{featured_artists}}"
+        fields:
+          - { name: url, label: Audio, widget: file, accept: audio/* }
+          - *featured_artists
+      - name: videos
+        label: Videos
+        label_singular: Video
+        widget: list
+        required: false
+        thumbnail: url
+        summary: "{{featured_artists}}"
+        fields:
+          - { name: url, label: Video, widget: file, accept: video/* }
+          - *featured_artists

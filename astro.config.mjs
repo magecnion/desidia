@@ -1,8 +1,7 @@
 import { defineConfig } from "astro/config";
-import mediaIntegration from "./scripts/media-integration.mjs";
 
 export default defineConfig({
-  integrations: [mediaIntegration()],
+  redirects: { "/": "/es/" },
   vite: {
     plugins: [
       {
