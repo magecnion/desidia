@@ -1,9 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Carousel from '../../components/Carousel.astro';
-import MuralSummaryMap from '../../components/MuralSummaryMap.astro';
 import { loadCatalog, loadProjects, loadSite } from '../../catalog';
 import { homeSlides } from '../../home/slides';
+import { illustration } from '../../map/illustration';
 import { muralNumber } from '../../mural/domain';
 import { localePath, localize, locales, ui, type Locale } from '../../i18n';
 
@@ -104,7 +104,8 @@ const projectLinks = projects.map((project) => ({
         <h2 id="home-map-title" class="home-map-title display">{t.discoverFestival}</h2>
       </div>
       <div class="home-map-island">
-        <MuralSummaryMap lang={lang} entries={muralEntries} />
+        <img src={illustration.url} alt="" width={illustration.width} height={illustration.height} loading="lazy"
+          style={`--ratio: ${illustration.width} / ${illustration.height}`}>
       </div>
       <div class="home-map-meta">
         <p class="home-map-count"><strong>{muralNumber(muralEntries.length - 1)}</strong> {t.murals}</p>
@@ -259,6 +260,8 @@ const projectLinks = projects.map((project) => ({
   }
   /* The island spans the whole grid; the title, the count and the text sit over its edges. */
   .home-map-island { grid-column: 1 / 4; grid-row: 1 / 4; align-self: start; position: relative; z-index: 1; padding-top: var(--space-4); }
+  /* The island alone, without the murals; the height is capped through the width so the drawing keeps its ratio. */
+  .home-map-island img { display: block; width: 100%; height: auto; max-width: calc(min(90svh, 54rem) * var(--ratio)); margin-inline: auto; }
   .home-map-meta { grid-column: 1; grid-row: 3; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: start; gap: var(--space-2); align-self: end; }
   .home-map-count { display: flex; align-items: baseline; gap: 0.5em; margin: 0; font-size: var(--text-sm); }
   .home-map-count strong {
