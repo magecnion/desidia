@@ -173,8 +173,9 @@ const hasContent = Object.values(sections).some(Boolean);
   /* ---------- Year tabs: stick to the top while the edition scrolls ---------- */
   .edition-selector {
     position: sticky;
-    top: 0;
-    z-index: 1000;
+    /* Right under the fixed header, and below it in the stack. */
+    top: var(--header-h);
+    z-index: 997;
     margin-inline: calc(-1 * var(--page-inset));
     padding-inline: var(--page-inset);
     background: var(--color-bg);

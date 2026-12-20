@@ -89,7 +89,8 @@ const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((a
   }
   .map-intro { grid-column: 1; grid-row: 1; }
   .map-subtitle { margin: var(--space-3) 0 0; font-size: var(--text-xs); white-space: pre-line; }
-  .map-frame { grid-column: 2; grid-row: 1 / span 2; position: relative; padding: 0.75rem; }
+  /* `isolation` keeps Leaflet's z-indexes (up to 1000) inside the map, so it scrolls under the fixed header. */
+  .map-frame { grid-column: 2; grid-row: 1 / span 2; position: relative; isolation: isolate; padding: 0.75rem; }
   /* The island drawing is portrait with a transparent sea: cap the height and let the page background be the sea. */
   .map-canvas {
     aspect-ratio: var(--ratio);

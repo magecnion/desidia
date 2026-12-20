@@ -75,6 +75,24 @@ const ariaCurrent = (section: NavSection) =>
   </body>
 </html>
 
+<script>
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (header) {
+    // The header is fixed: publish its height so the page, anchors and sticky bars can clear it.
+    const root = document.documentElement;
+    new ResizeObserver(() => root.style.setProperty('--header-h', `${header.offsetHeight}px`)).observe(header);
+
+    // With a hero, the header gets its background once the hero no longer sits under it.
+    const hero = document.body.classList.contains('has-hero') ? header.nextElementSibling : null;
+    if (hero) {
+      new IntersectionObserver(
+        ([entry]) => header.classList.toggle('is-past-hero', !entry.isIntersecting),
+        { rootMargin: `-${header.offsetHeight}px 0px 0px 0px` },
+      ).observe(hero);
+    }
+  }
+</script>
+
 <style>
   /* Corner marks fixed to the viewport. Light ink with `difference` reads dark on the page and light on photos. */
   .viewport-frame {
@@ -86,22 +104,37 @@ const ariaCurrent = (section: NavSection) =>
     pointer-events: none;
   }
   .viewport-frame::before, .viewport-frame::after { --c: var(--color-on-photo); }
+  /*
+    Fixed to the top on a translucent, blurred page background, so the nav keeps its own colours
+    (blue logo, red current section) over any content. `--header-h` is measured by the script below.
+  */
+  body { padding-top: var(--header-h, 0px); }
+  .has-hero { padding-top: 0; }
   .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 998;
     display: flex;
     justify-content: space-between;
-    align-items: start;
+    align-items: center;
     gap: var(--space-4);
     padding-block: var(--space-4);
     font-size: var(--text-xs);
+    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
-  .has-hero .site-header {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 2;
+  /* Over the hero it stays clear, in light ink, until the hero scrolls out from under it. */
+  .has-hero .site-header:not(.is-past-hero) {
     color: var(--color-on-photo);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   /* The logo is blue; over the hero photo it turns light. */
-  .has-hero .logo img { filter: brightness(0) invert(1); }
+  .has-hero .site-header:not(.is-past-hero) .logo img { filter: brightness(0) invert(1); }
+  .logo img { transition: filter 0.3s ease; }
   .logo { display: block; line-height: 0; }
   .logo img { display: block; width: 2.75rem; height: auto; }
   .site-nav { margin-left: auto; }
