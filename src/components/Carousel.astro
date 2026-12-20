@@ -11,9 +11,11 @@ interface Props {
   class?: string;
   /** Items visible at once: wide screens, tablets, phones. Fractions let the next item peek in. */
   perView?: [number, number, number];
+  /** `below`: PREV / NEXT and ticks under the track. `overlay`: arrows and dash ticks over the bottom of the slides. */
+  controls?: 'below' | 'overlay';
 }
 
-const { lang, label, id, class: className, perView = [3, 2, 1.15] } = Astro.props;
+const { lang, label, id, class: className, perView = [3, 2, 1.15], controls = 'below' } = Astro.props;
 const t = ui[lang];
 const [lg, md, sm] = perView;
 ---
@@ -21,15 +23,15 @@ const [lg, md, sm] = perView;
   A horizontal, scroll-snapping list; the slot holds its `<li>` items. Without JavaScript it is a plain
   scrollable strip. With it, PREV / NEXT move one page (as many items as fit) and the ticks jump to a page.
 */}
-<div id={id} class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label={label}
+<div id={id} class:list={['carousel', { 'is-overlay': controls === 'overlay' }]} data-carousel role="region" aria-roledescription="carousel" aria-label={label}
   style={`--per-view-lg: ${lg}; --per-view-md: ${md}; --per-view-sm: ${sm}`}>
   <ul class:list={['carousel-track', className]} data-carousel-track>
     <slot />
   </ul>
   <div class="carousel-controls" data-carousel-controls hidden>
-    <button type="button" class="carousel-step label" data-carousel-prev><span aria-hidden="true">‹</span> {t.prev}</button>
+    <button type="button" class="carousel-step label" data-carousel-prev><span aria-hidden="true">‹</span> <span class="carousel-step-text">{t.prev}</span></button>
     <div class="carousel-ticks" data-carousel-ticks></div>
-    <button type="button" class="carousel-step label" data-carousel-next>{t.next} <span aria-hidden="true">›</span></button>
+    <button type="button" class="carousel-step label" data-carousel-next><span class="carousel-step-text">{t.next}</span> <span aria-hidden="true">›</span></button>
   </div>
 </div>
 
@@ -99,6 +101,49 @@ const [lg, md, sm] = perView;
   }
   .carousel-ticks :global(button[aria-current='true'])::before { height: 1.5rem; background: var(--color-ink); }
 
+  /*
+    Overlay: the controls sit over the bottom of the slides, so moving on needs no scroll. The ticks are
+    short dashes in the photo's light ink, the current one longer and solid; PREV / NEXT keep only the arrows.
+  */
+  .carousel.is-overlay { position: relative; }
+  .is-overlay .carousel-track { padding-bottom: 0; }
+  .is-overlay .carousel-controls {
+    position: absolute;
+    inset: auto 0 var(--space-3);
+    z-index: 2;
+    margin: 0;
+    gap: var(--space-2);
+    color: var(--color-on-photo);
+    pointer-events: none;
+  }
+  .is-overlay .carousel-controls > * { pointer-events: auto; }
+  .is-overlay .carousel-step { font-size: var(--text-md); }
+  .is-overlay .carousel-step-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .is-overlay .carousel-ticks { gap: var(--space-1); height: 1.5rem; }
+  .is-overlay .carousel-ticks :global(button) { width: auto; }
+  .is-overlay .carousel-ticks :global(button)::before {
+    width: 1rem;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-on-photo);
+    opacity: 0.45;
+    transition: width 0.2s ease, opacity 0.2s ease;
+  }
+  .is-overlay .carousel-ticks :global(button[aria-current='true'])::before {
+    width: 2rem;
+    height: 2px;
+    background: var(--color-on-photo);
+    opacity: 1;
+  }
+  .is-overlay .carousel-ticks :global(button:hover)::before { opacity: 0.8; }
+
   @media (max-width: 64rem) {
     .carousel { --per-view: var(--per-view-md); }
   }
@@ -107,6 +152,7 @@ const [lg, md, sm] = perView;
   }
   @media (prefers-reduced-motion: reduce) {
     .carousel-track { scroll-behavior: auto; }
+    .carousel-ticks :global(button)::before { transition: none; }
   }
 </style>
 

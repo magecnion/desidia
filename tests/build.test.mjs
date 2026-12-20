@@ -216,6 +216,13 @@ test('festival map has a preview and a dialog per mural, and loads Leaflet only 
   const festival = await page(root, 'en/festival');
   assert.deepEqual(elements(elements(festival, 'nav', 'festival-nav')[0], 'a').map(node => attr(node, 'href')), ['#map', '#murals', '#artists']);
 
+  // The Home sums the map up: the island with each mural as a plain link to its page, and a link to the festival map.
+  const home = await page(root, 'en');
+  const [summary] = elements(home, 'section', 'home-map');
+  assert.deepEqual(elements(summary, 'a', 'summary-marker').map(node => [attr(node, 'href'), attr(node, 'aria-label')]), [['/en/murals/m1/', '01 / Uno']]);
+  assert.equal(elements(summary, 'a', 'home-map-more').map(node => attr(node, 'href'))[0], '/en/festival/#map');
+  assert.deepEqual(elements(summary, 'form'), [], 'no filters on the Home');
+
   const [preview, ...rest] = elements(elements(festival, 'section').find(node => attr(node, 'id') === 'map'), 'article', 'map-preview');
   assert.equal(rest.length, 0);
   assert.deepEqual([attr(preview, 'data-x'), attr(preview, 'data-y'), attr(preview, 'data-number')], ['0.25', '0.75', '01']);
@@ -681,6 +688,14 @@ test('home carousel shows the festival, then the open call, then the projects by
     ['project', 'Sin orden', '/en/projects/#p3'],
   ]);
   for (const slide of slides(home)) assert.ok(slide.alt, `${slide.title} image has alt text`);
+
+  // The Home ends with every project, in order, with its year, as a link to its card.
+  const [projectList] = elements(home, 'section', 'home-projects');
+  assert.deepEqual(elements(projectList, 'a').map(node => [text(elements(node, 'span')[0]), attr(node, 'href')]), [
+    ['First – 2025', '/en/projects/#p2'],
+    ['Segundo – 2025', '/en/projects/#p1'],
+    ['Sin orden – 2020', '/en/projects/#p3'],
+  ]);
   const [pdfSlide] = slides(home).filter(({ kind }) => kind === 'call');
   assert.deepEqual([pdfSlide.download, pdfSlide.target], ['', undefined], 'the PDF downloads in place');
 
@@ -689,13 +704,11 @@ test('home carousel shows the festival, then the open call, then the projects by
   assert.equal(attr(carousel, 'aria-label'), 'Featured');
   assert.deepEqual(elements(carousel, 'button').map(text).map(label => label.replace(/[‹›]/g, '').trim()), ['Prev', 'Next']);
 
-  // Home blocks: the short bio (falling back to Spanish), the definition and the contact.
+  // Home blocks: the short bio (falling back to Spanish) and the definition; the contact is left to the footer.
   assert.deepEqual(elements(home, 'p', 'bio-text').map(text), ['Bio corta']);
   assert.match(text(elements(home, 'p', 'definition')[0]).replace(/\s+/g, ' '), /Desidia\. From Latin desidia\. n\. Neglect, lack of care\./);
   assert.match(text(elements(await page(root, 'es'), 'p', 'definition')[0]).replace(/\s+/g, ' '), /Desidia\. Del lat\. desidia\. f\. Negligencia, falta de cuidado\./);
-  const [contact] = elements(home, 'section', 'home-contact');
-  assert.deepEqual(elements(contact, 'a').map(node => attr(node, 'href')).at(-1), '/en/contact/');
-  assert.equal(elements(contact, 'a').length, 5, 'the four socials and the contact page');
+  assert.equal(elements(home, 'section', 'home-contact').length, 0);
 
   await writeFile(join(root, 'content/site.json'), site({ active: true, url: 'https://example.com/call' }));
   build(root);
@@ -784,10 +797,11 @@ test('contact page and footer read the association, email and socials from site'
   assert.deepEqual(elements(main, 'a', 'contact-email').map(node => [attr(node, 'href'), text(node)]),
     [['mailto:colectivo@example.com', 'colectivo@example.com']]);
   assert.match(text(main), /Asociación Prueba\s*CIF G123/);
-  for (const path of ['es/contact', 'en']) {
+  // The contact page lists them in its body and the footer; the Home only in the footer.
+  for (const [path, count] of [['es/contact', 2], ['en', 1]]) {
     const links = elements(await page(root, path), 'ul', 'socials').flatMap(list => elements(list, 'a'))
       .map(node => [attr(node, 'href'), attr(node, 'target'), attr(node, 'rel')]);
-    assert.ok(links.length >= 2, path);
+    assert.equal(links.length, count, path);
     for (const link of links) assert.deepEqual(link, ['https://example.social/@desidia', '_blank', 'noopener'], path);
   }
   const [footer] = elements(html, 'footer', 'site-footer');

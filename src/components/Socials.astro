@@ -10,16 +10,41 @@ interface Props {
 
 const { lang, socials, class: className } = Astro.props;
 const t = ui[lang];
+
+// 24×24 glyphs drawn in currentColor; a platform without one falls back to its name.
+const icons: Record<string, string> = {
+  instagram:
+    '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.25" fill="currentColor"/>',
+  facebook:
+    '<path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3z"/>',
+  tiktok:
+    '<path fill="currentColor" d="M16.6 3h-3.1v12.2a2.6 2.6 0 1 1-2.6-2.6c.3 0 .6 0 .8.1V9.5a5.8 5.8 0 1 0 4.9 5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3A4.3 4.3 0 0 1 16.6 3z"/>',
+  youtube:
+    '<path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z"/>',
+};
+const iconOf = (platform: string) => icons[platform.trim().toLowerCase()];
 ---
 {/* External profiles open in a new tab, announced in the accessible name. */}
 {socials.length > 0 && (
   <ul class:list={['socials', className]} aria-label={t.socials}>
-    {socials.map(({ platform, url }) => (
-      <li class="label"><a href={url} target="_blank" rel="noopener" aria-label={`${platform} (${t.newTab})`}>{platform} <span aria-hidden="true">↗</span></a></li>
-    ))}
+    {socials.map(({ platform, url }) => {
+      const icon = iconOf(platform);
+      return (
+        <li class:list={{ label: !icon }}>
+          <a class:list={{ 'social-icon': icon }} href={url} target="_blank" rel="noopener" aria-label={`${platform} (${t.newTab})`} title={platform}>
+            {icon
+              ? <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" set:html={icon} />
+              : <>{platform} <span aria-hidden="true">↗</span></>}
+          </a>
+        </li>
+      );
+    })}
   </ul>
 )}
 
 <style>
-  .socials { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+  .socials { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+  .social-icon { display: inline-flex; text-decoration: none; transition: opacity 0.15s ease; }
+  .social-icon:hover { opacity: 0.65; }
+  .social-icon svg { display: block; }
 </style>
