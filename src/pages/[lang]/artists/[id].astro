@@ -35,8 +35,8 @@ const audios = own(artist.audios);
 const media = { images: own(artist.images), audios: [], videos: own(artist.videos) };
 const hasSummary = summary || artist.links.length > 0 || audios.length > 0;
 ---
-<Layout lang={lang} title={artist.name} segments={['artists', artist.id]} current="artists">
-  <div class="topline page-topline"><a href={`${localePath(lang)}#artists`}>← {t.backToCollection}</a></div>
+<Layout lang={lang} title={artist.name} segments={['artists', artist.id]} current="festival">
+  <div class="topline page-topline"><a href={`${localePath(lang, 'festival')}#artists`}>← {t.backToCollection}</a></div>
   <div class="artist-intro">
     <div class="artist-heading">
       <h1>{artist.name}</h1>

@@ -75,7 +75,7 @@ function build(root, contentDirectory) {
 
 const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'utf8');
 
-/** Titles of the home collection: "NN" number followed by the mural title. */
+/** Titles of the festival collection: "NN" number followed by the mural title. */
 const collection = html => elements(elements(html, 'ul', 'murals')[0] ?? {}, 'h3').map(text);
 
 const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
@@ -111,13 +111,13 @@ test('build escapes names, resolves relations, derives artist murals, and skips 
   const output = build(root);
   assert.match(output, /Mural m1 references unknown artist missing/);
 
-  const home = await page(root, 'es');
-  assert.deepEqual(items(home, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
-  assert.deepEqual(collection(home), ['01Dos', '02Uno']);
-  assert.deepEqual(elements(home, 'code').map(text), ['a'.repeat(40)]);
+  const festival = await page(root, 'es/festival');
+  assert.deepEqual(items(festival, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
+  assert.deepEqual(collection(festival), ['01Dos', '02Uno']);
+  assert.deepEqual(elements(festival, 'code').map(text), ['a'.repeat(40)]);
 
   assert.deepEqual(items(await page(root, 'es/murals/m1'), 'artists'), [hostile, 'Bea']);
-  // Artist pages show their murals in the same carousel as the home, keeping the collection numbers.
+  // Artist pages show their murals in the same carousel as the festival, keeping the collection numbers.
   assert.deepEqual(collection(await page(root, 'en/artists/a2')), ['01Dos', '02Uno']);
   assert.deepEqual(collection(await page(root, 'en/artists/a1')), ['02Uno']);
 });
@@ -173,11 +173,11 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(await bio('en/artists/a'), ['Hello']);
   assert.deepEqual(await bio('en/artists/b'), ['Solo español']);
   assert.deepEqual(elements(await page(root, 'en/murals/m'), 'p', 'description').map(text), ['Descripción']);
-  assert.deepEqual(elements(await page(root, 'en'), 'p', 'dialog-description').map(text), ['Descripción']);
-  assert.deepEqual(elements(await page(root, 'es'), 'h2', 'display').map(text), ['Una isla.\nMuchas\nhistorias.', 'En los muros.', 'Quién pinta.']);
+  assert.deepEqual(elements(await page(root, 'en/festival'), 'p', 'dialog-description').map(text), ['Descripción']);
+  assert.deepEqual(elements(await page(root, 'es/festival'), 'h2', 'display').map(text), ['Una isla.\nMuchas\nhistorias.', 'En los muros.', 'Quién pinta.']);
 });
 
-test('home map has a preview and a dialog per mural, and loads Leaflet only when the map is reached', async t => {
+test('festival map has a preview and a dialog per mural, and loads Leaflet only when the map is reached', async t => {
   const root = await fixture(t);
   await content(join(root, 'content'), {
     artists: { 'a.json': artist('<Ana>'), 'b.json': artist('Bea') },
@@ -185,21 +185,21 @@ test('home map has a preview and a dialog per mural, and loads Leaflet only when
   });
   build(root);
 
-  const home = await page(root, 'en');
-  assert.ok(elements(home, 'a').some(node => attr(node, 'href') === '/en/#map'));
+  const festival = await page(root, 'en/festival');
+  assert.deepEqual(elements(elements(festival, 'nav', 'festival-nav')[0], 'a').map(node => attr(node, 'href')), ['#map', '#murals', '#artists']);
 
-  const [preview, ...rest] = elements(elements(home, 'section').find(node => attr(node, 'id') === 'map'), 'article', 'map-preview');
+  const [preview, ...rest] = elements(elements(festival, 'section').find(node => attr(node, 'id') === 'map'), 'article', 'map-preview');
   assert.equal(rest.length, 0);
   assert.deepEqual([attr(preview, 'data-x'), attr(preview, 'data-y'), attr(preview, 'data-number')], ['0.25', '0.75', '01']);
   assert.equal(attr(preview, 'hidden'), undefined, 'no mural is selected: each card is popover content');
-  assert.deepEqual(elements(home, 'p', 'map-count').map(node => text(node).replace(/\s+/g, ' ').trim()), ['Showing 01 of 01 Murals']);
+  assert.deepEqual(elements(festival, 'p', 'map-count').map(node => text(node).replace(/\s+/g, ' ').trim()), ['Showing 01 of 01 Murals']);
 
   // Every trigger is a real link to the mural page, so it still works without JavaScript.
-  const triggers = elements(home, 'a').filter(node => attr(node, 'data-open-mural') === 'm1');
+  const triggers = elements(festival, 'a').filter(node => attr(node, 'data-open-mural') === 'm1');
   assert.ok(triggers.length >= 3);
   for (const node of triggers) assert.equal(attr(node, 'href'), '/en/murals/m1/');
 
-  const [dialog, ...others] = elements(home, 'dialog', 'mural-dialog');
+  const [dialog, ...others] = elements(festival, 'dialog', 'mural-dialog');
   assert.equal(others.length, 0);
   assert.equal(attr(dialog, 'id'), 'mural-m1');
   assert.deepEqual(elements(dialog, 'a').map(node => [attr(node, 'href'), text(node)]), [
@@ -211,7 +211,7 @@ test('home map has a preview and a dialog per mural, and loads Leaflet only when
   assert.match(text(dialog), /2020/);
 
   // The page's entry scripts stay small; Leaflet sits in a chunk one of them imports on demand.
-  const sources = elements(home, 'script').map(node => attr(node, 'src')).filter(Boolean);
+  const sources = elements(festival, 'script').map(node => attr(node, 'src')).filter(Boolean);
   assert.ok(sources.length >= 1);
   const asset = name => readFile(join(root, 'dist/_astro', name), 'utf8');
   const entries = await Promise.all(sources.map(source => readFile(join(root, 'dist', source), 'utf8')));
@@ -236,7 +236,7 @@ test('home map has a preview and a dialog per mural, and loads Leaflet only when
   }
 });
 
-test('home map offers year and artist filters, hidden until the map loads', async t => {
+test('festival map offers year and artist filters, hidden until the map loads', async t => {
   const root = await fixture(t);
   await content(join(root, 'content'), {
     artists: { 'a.json': artist('Zoe'), 'b.json': artist('Ana') },
@@ -248,8 +248,8 @@ test('home map offers year and artist filters, hidden until the map loads', asyn
   });
   build(root);
 
-  const home = await page(root, 'en');
-  const [form] = elements(home, 'form', 'map-filters');
+  const festival = await page(root, 'en/festival');
+  const [form] = elements(festival, 'form', 'map-filters');
   assert.ok(form);
   assert.notEqual(attr(form, 'hidden'), undefined, 'filters need JavaScript');
   const options = name => elements(elements(form, 'select').find(node => attr(node, 'name') === name), 'option')
@@ -257,18 +257,18 @@ test('home map offers year and artist filters, hidden until the map loads', asyn
   assert.deepEqual(options('year'), [['', 'All'], ['2023', '2023'], ['2019', '2019']]);
   assert.deepEqual(options('artist'), [['', 'All'], ['b', 'Ana'], ['a', 'Zoe']]);
 
-  const previews = elements(home, 'article', 'map-preview').map(node => [attr(node, 'data-year'), attr(node, 'data-artists')]);
+  const previews = elements(festival, 'article', 'map-preview').map(node => [attr(node, 'data-year'), attr(node, 'data-artists')]);
   assert.deepEqual(previews.sort(), [['2019', 'a b'], ['2019', 'b'], ['2023', 'a']]);
 });
 
 test('build supports missing and empty collection directories', async t => {
   const root = await fixture(t);
   build(root);
-  assert.match(await page(root, 'es'), /Todavía no hay murales\.[\s\S]*Todavía no hay artistas\./);
+  assert.match(await page(root, 'es/festival'), /Todavía no hay murales\.[\s\S]*Todavía no hay artistas\./);
   await content(join(root, 'content'), {});
   for (const file of ['README.md', '.gitkeep']) await writeFile(join(root, 'content/artists', file), 'not JSON');
   build(root);
-  assert.match(await page(root, 'en'), /No murals yet\.[\s\S]*No artists yet\./);
+  assert.match(await page(root, 'en/festival'), /No murals yet\.[\s\S]*No artists yet\./);
 });
 
 test('build uses external content through absolute and relative paths without falling back to local content', async t => {
@@ -279,12 +279,12 @@ test('build uses external content through absolute and relative paths without fa
 
   for (const directory of [external, relative(root, external)]) {
     build(root, directory);
-    const html = await page(root, 'es');
+    const html = await page(root, 'es/festival');
     assert.deepEqual(items(html, 'artists'), ['test <external>']);
     assert.ok(!html.includes('local only'));
   }
   build(root);
-  assert.deepEqual(items(await page(root, 'es'), 'artists'), ['local only']);
+  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), ['local only']);
 });
 
 test('build rejects invalid content paths instead of generating an empty site', async t => {
@@ -352,13 +352,60 @@ test('cached builds switch content roots and clear missing directories', async t
   await mkdir(join(b, 'artists/nested'));
   await writeFile(join(b, 'artists/nested/ignored.json'), '{broken');
   build(root, b);
-  assert.deepEqual(items(await page(root, 'es'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
+  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
   await assert.rejects(stat(join(root, 'dist/es/artists/old')), { code: 'ENOENT' });
   await rm(join(b, 'artists'), { recursive: true });
   for (const directory of [b, undefined]) {
     build(root, directory);
-    const html = await page(root, 'es');
+    const html = await page(root, 'es/festival');
     assert.deepEqual(items(html, 'artists'), []);
     assert.match(html, /Todavía no hay artistas\./);
+  }
+});
+
+test('every page has the main nav, marking its section, and the footer with the socials and the association', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
+  build(root);
+
+  const titles = {
+    es: { '': 'Colectivo Desidia', festival: 'Festival Desidia', projects: 'Proyectos', about: 'Sobre nosotras', contact: 'Contacto' },
+    en: { '': 'Desidia Collective', festival: 'Desidia Festival', projects: 'Projects', about: 'About us', contact: 'Contact' },
+  };
+  for (const [lang, pages] of Object.entries(titles)) {
+    for (const [section, heading] of Object.entries(pages)) {
+      const html = await page(root, `${lang}/${section}`);
+      assert.match(text(elements(html, 'title')[0]), new RegExp(heading), `${lang}/${section}`);
+      const [h1] = elements(html, 'h1');
+      assert.equal(section === 'festival' ? attr(elements(h1, 'img')[0], 'alt') : text(h1), heading, `${lang}/${section}`);
+    }
+  }
+
+  const nav = async path => elements(elements(await page(root, path), 'nav', 'site-nav')[0], 'a')
+    .map(node => [attr(node, 'href'), text(node), attr(node, 'aria-current')]);
+  const links = (current, value) => [
+    ['/en/festival/', 'Desidia Festival'],
+    ['/en/projects/', 'Projects'],
+    ['/en/about/', 'About us'],
+    ['/en/contact/', 'Contact'],
+  ].map(([href, label]) => [href, label, href === `/en/${current}/` ? value : undefined]);
+  assert.deepEqual(await nav('en'), [...links(), ['/es/', 'Español', undefined]]);
+  assert.deepEqual(await nav('en/projects'), [...links('projects', 'page'), ['/es/projects/', 'Español', undefined]]);
+  assert.deepEqual(await nav('en/festival'), [...links('festival', 'page'), ['/es/festival/', 'Español', undefined]]);
+  // Murals and artists belong to the festival without being its page.
+  assert.deepEqual(await nav('en/murals/m'), [...links('festival', 'true'), ['/es/murals/m/', 'Español', undefined]]);
+  assert.deepEqual(await nav('en/artists/a'), [...links('festival', 'true'), ['/es/artists/a/', 'Español', undefined]]);
+
+  for (const path of ['es', 'en/contact', 'es/festival', 'en/murals/m', 'es/artists/a']) {
+    const html = await page(root, path);
+    assert.equal(attr(elements(html, 'a', 'wordmark')[0], 'href'), `/${path.slice(0, 2)}/`, path);
+    const [footer] = elements(html, 'footer', 'site-footer');
+    assert.deepEqual(elements(footer, 'a').map(node => [attr(node, 'href'), attr(node, 'target'), attr(node, 'rel')]), [
+      'https://www.instagram.com/desidiamural/',
+      'https://www.facebook.com/profile.php?id=61562414491451',
+      'https://www.tiktok.com/@desidiamural',
+      'https://www.youtube.com/@desidiamural',
+    ].map(url => [url, '_blank', 'noopener']), path);
+    assert.match(text(footer), new RegExp(`Asociación Cultural Desidia\\s*© ${new Date().getFullYear()}`), path);
   }
 });
