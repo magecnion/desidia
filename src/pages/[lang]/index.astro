@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import Carousel from '../../components/Carousel.astro';
 import { loadCatalog, loadProjects, loadSite } from '../../catalog';
 import { homeSlides } from '../../home/slides';
-import { illustration } from '../../map/illustration';
+import { islandIllustration } from '../../map/illustration';
 import { muralNumber } from '../../mural/domain';
 import { localePath, localize, locales, ui, type Locale } from '../../i18n';
 
@@ -73,6 +73,19 @@ const projectLinks = projects.map((project) => ({
     </Carousel>
   </section>
 
+  {bio && (
+    <section class="home-bio" aria-labelledby="bio-title">
+      <div class="bio-heading">
+        <p class="label">{t.collective}</p>
+        <h2 id="bio-title" class="display" data-justify-reveal>{t.bioHeadline}</h2>
+      </div>
+      <div class="bio-body">
+        <p class="bio-text" data-justify-reveal>{bio}</p>
+        <a class="bio-more" href={localePath(lang, 'about')}>{t.moreAbout} <span aria-hidden="true">↳</span></a>
+      </div>
+    </section>
+  )}
+
   <section class="home-definition frame is-boxed" aria-labelledby="definition-title">
     <h2 id="definition-title" class="visually-hidden">{t.definition}</h2>
     <p class="definition">
@@ -83,40 +96,27 @@ const projectLinks = projects.map((project) => ({
     </p>
   </section>
 
-  {bio && (
-    <section class="home-bio" aria-labelledby="bio-title">
-      <div class="bio-heading">
-        <p class="label">{t.collective}</p>
-        <h2 id="bio-title" class="display">{t.bioHeadline}</h2>
-      </div>
-      <div class="bio-body">
-        <p class="bio-text">{bio}</p>
-        <a class="bio-more" href={localePath(lang, 'about')}>{t.moreAbout} <span aria-hidden="true">↳</span></a>
-      </div>
-    </section>
-  )}
-
   {muralEntries.length > 0 && (
     <section class="home-map" aria-labelledby="home-map-title">
       <div class="home-map-heading">
         <p class="label">{t.festival}</p>
-        <h2 id="home-map-title" class="home-map-title display">{t.discoverFestival}</h2>
+        <h2 id="home-map-title" class="home-map-title display" data-justify-reveal>{t.discoverFestival}</h2>
       </div>
-      <div class="home-map-island">
-        <img src={illustration.url} alt="" width={illustration.width} height={illustration.height} loading="lazy"
-          style={`--ratio: ${illustration.width} / ${illustration.height}`}>
-      </div>
+      {festivalText && <p class="home-map-text" data-justify-reveal>{festivalText}</p>}
       <div class="home-map-meta">
         <p class="home-map-count"><strong>{muralNumber(muralEntries.length - 1)}</strong> {t.murals}</p>
         <a class="home-map-more" href={`${localePath(lang, 'festival')}#map`}>{t.seeFestivalMap} <span aria-hidden="true">↳</span></a>
       </div>
-      {festivalText && <p class="home-map-text">{festivalText}</p>}
+      <div class="home-map-island">
+        <img src={islandIllustration.url} alt="" width={islandIllustration.width} height={islandIllustration.height} loading="lazy"
+          style={`--ratio: ${islandIllustration.width} / ${islandIllustration.height}`}>
+      </div>
     </section>
   )}
 
   {projectLinks.length > 0 && (
     <section class="home-projects" aria-labelledby="home-projects-title">
-      <h2 id="home-projects-title">{t.projects}</h2>
+      <h2 id="home-projects-title">{t.homeProjects}</h2>
       <ul class="home-projects-list">
         {projectLinks.map((project) => (
           <li><a href={project.href}><span>{project.title} – {project.year}</span> <span aria-hidden="true">↳</span></a></li>
@@ -132,7 +132,8 @@ const projectLinks = projects.map((project) => ({
   .slide-link {
     position: relative;
     display: block;
-    aspect-ratio: 21 / 9;
+    /* The hero fills the screen; the fixed header sits over its top. */
+    height: 100svh;
     overflow: hidden;
     background: var(--color-shade);
     color: var(--color-on-photo);
@@ -153,8 +154,8 @@ const projectLinks = projects.map((project) => ({
   .slide-title {
     position: absolute;
     z-index: 1;
-    /* Leaves room for the carousel's controls along the bottom edge. */
-    inset: auto var(--space-4) calc(var(--space-3) + 2.5rem);
+    /* Sits well clear of the carousel's controls along the bottom edge (same offset as theirs, plus their height and a gap). */
+    inset: auto var(--space-5) calc(clamp(var(--space-4), 6svh, var(--space-5)) + 2.5rem + var(--space-5));
     max-width: 24ch;
     font-size: clamp(1.75rem, 4vw, 3.5rem);
     color: inherit;
@@ -229,41 +230,33 @@ const projectLinks = projects.map((project) => ({
   .bio-more:hover { opacity: 0.65; }
 
   /*
-    The festival in one view: the big justified title top left, over the island with every mural in the
-    centre, the mural count bottom left and the festival's text bottom right.
+    The festival in two columns, 40 / 60: the label, the big justified title, the text and the mural count on the
+    left; the island on the right.
   */
   .home-map {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto;
-    gap: var(--space-3) var(--space-4);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      'heading island'
+      'text    island'
+      'meta    island';
+    grid-template-rows: auto auto 1fr;
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
   }
-  /* The label and title are laid over the top of the island, running into it from the left. */
-  .home-map-heading {
-    grid-column: 1 / 3;
-    grid-row: 1;
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    pointer-events: none;
-  }
+  .home-map-heading { grid-area: heading; display: flex; flex-direction: column; gap: var(--space-3); }
   .home-map-heading .label { margin: 0; font-size: var(--text-xs); }
   .home-map-title {
     margin: 0;
-    max-width: 8em;
-    pointer-events: none;
     text-align: justify;
     text-align-last: left;
     text-transform: uppercase;
     white-space: normal;
   }
-  /* The island spans the whole grid; the title, the count and the text sit over its edges. */
-  .home-map-island { grid-column: 1 / 4; grid-row: 1 / 4; align-self: start; position: relative; z-index: 1; padding-top: var(--space-4); }
+  .home-map-island { grid-area: island; }
   /* The island alone, without the murals; the height is capped through the width so the drawing keeps its ratio. */
   .home-map-island img { display: block; width: 100%; height: auto; max-width: calc(min(90svh, 54rem) * var(--ratio)); margin-inline: auto; }
-  .home-map-meta { grid-column: 1; grid-row: 3; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: start; gap: var(--space-2); align-self: end; }
+  .home-map-meta { grid-area: meta; display: flex; flex-direction: column; align-items: start; gap: var(--space-2); }
   .home-map-count { display: flex; align-items: baseline; gap: 0.5em; margin: 0; font-size: var(--text-sm); }
   .home-map-count strong {
     font-family: var(--font-display);
@@ -275,11 +268,7 @@ const projectLinks = projects.map((project) => ({
   .home-map-more { font-size: var(--text-sm); text-decoration: none; }
   .home-map-more:hover { opacity: 0.65; }
   .home-map-text {
-    grid-column: 3;
-    grid-row: 3;
-    align-self: end;
-    position: relative;
-    z-index: 2;
+    grid-area: text;
     margin: 0;
     font-size: var(--text-lg);
     line-height: 1.4;
@@ -310,11 +299,8 @@ const projectLinks = projects.map((project) => ({
 
   @media (max-width: 52rem) {
     .home-bio { grid-template-columns: minmax(0, 1fr); }
-    .home-map { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-    .home-map-meta, .home-map-text { grid-column: 1; grid-row: auto; }
-    /* The title still overlaps the top of the island on narrow screens. */
-    .home-map-heading { grid-column: 1; grid-row: 1; }
-    .home-map-island { grid-column: 1; grid-row: 1 / 3; padding-top: calc(var(--space-6) + var(--space-4)); }
+    /* Stacked: title, island, text, count. */
+    .home-map { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'island' 'text' 'meta'; grid-template-rows: none; }
     .home-projects { grid-template-columns: minmax(0, 1fr); }
     .bio-body { padding-top: 0; }
   }
@@ -322,10 +308,19 @@ const projectLinks = projects.map((project) => ({
     .home-definition { padding: var(--space-4) var(--space-3); }
   }
   @media (max-width: 40rem) {
-    .slide-link { aspect-ratio: 4 / 5; }
-    .slide-title { inset: auto var(--space-3) calc(var(--space-3) + 2.5rem); }
+    .slide-title { inset: auto var(--space-4) calc(clamp(var(--space-4), 6svh, var(--space-5)) + 2.5rem + var(--space-4)); }
   }
+  /* Left-aligned until the text first scrolls into view, then its words slide to the justified layout. */
+  :is(.home-bio, .home-map) [data-justify-reveal].is-justify-pending { text-align: left; }
+  [data-justify-reveal] :global(.justify-word) { display: inline-block; }
+
   @media (prefers-reduced-motion: reduce) {
     .slide-link img { transition: none; }
   }
 </style>
+
+<script>
+  import { initJustifyReveal } from '../../home/justify-reveal';
+
+  initJustifyReveal();
+</script>

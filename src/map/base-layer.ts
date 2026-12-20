@@ -13,6 +13,8 @@ export const markerIcon = L.divIcon({ className: 'mural-marker', iconSize: [14, 
  * Once the container has a size, shows `focus` (e.g. the markers' area) or else the whole illustration;
  * zooming out always reaches the whole illustration. Follows container resizes (hidden or collapsing panes).
  * `options` are passed to Leaflet on top of the defaults (e.g. `scrollWheelZoom: false` inside a scrolling page).
+ * `zoom` counts levels (one "+" each) above the whole illustration: `initial` opens that much closer, centred on
+ * `focus` (or else the illustration), instead of fitting; `max` caps how close you can get.
  * `map.remove()` cleans everything up.
  *
  * Levels of detail: an SVG illustration is inlined so its `.lod-N` groups can be shown as you zoom in. The container gets
@@ -23,6 +25,7 @@ export function createIllustrationMap(
   illustration: Illustration = defaultIllustration,
   focus?: L.LatLngBounds,
   options: L.MapOptions = {},
+  zoom: { initial?: number; max?: number } = {},
 ): L.Map {
   const bounds = L.latLngBounds([0, 0], [illustration.height, illustration.width]);
   const map = L.map(container, {
@@ -60,9 +63,10 @@ export function createIllustrationMap(
     if (fitted || !container.clientWidth || !container.clientHeight) return;
     const whole = map.getBoundsZoom(bounds);
     map.setMinZoom(whole);
-    map.setMaxZoom(Math.max(map.getMaxZoom(), whole + DETAIL_LEVELS + 1));
+    map.setMaxZoom(zoom.max != null ? whole + zoom.max : Math.max(map.getMaxZoom(), whole + DETAIL_LEVELS + 1));
+    if (zoom.initial != null) map.setView((focus?.isValid() ? focus : bounds).getCenter(), whole + zoom.initial);
     // Cap the zoom so one marker, or a tight cluster, still shows its surroundings.
-    if (focus?.isValid()) map.fitBounds(focus, { padding: [48, 48], maxZoom: Math.max(whole + 1, 0) });
+    else if (focus?.isValid()) map.fitBounds(focus, { padding: [48, 48], maxZoom: Math.max(whole + 1, 0) });
     else map.fitBounds(bounds);
     fitted = true;
     showDetail();

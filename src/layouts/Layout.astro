@@ -50,7 +50,7 @@ const ariaCurrent = (section: NavSection) =>
   <body class:list={{ 'has-hero': hasHero }}>
     <div class="viewport-frame frame" aria-hidden="true"></div>
     <header class="site-header">
-      <a class="logo" href={home}><img src="/desidia-mark.svg" alt="Desidia" width="44" height="44"></a>
+      <a class="logo" href={home}><img src="/desidia-mark.svg" alt="Desidia" width="32" height="32"></a>
       <nav class="site-nav" aria-label={t.mainNav}>
         <ul>
           {nav.map(({ section, label }) => (
@@ -136,7 +136,7 @@ const ariaCurrent = (section: NavSection) =>
   .has-hero .site-header:not(.is-past-hero) .logo img { filter: brightness(0) invert(1); }
   .logo img { transition: filter 0.3s ease; }
   .logo { display: block; line-height: 0; }
-  .logo img { display: block; width: 2.75rem; height: auto; }
+  .logo img { display: block; width: 2rem; height: auto; }
   .site-nav { margin-left: auto; }
   .site-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
   .site-nav a { transition: color 0.2s ease; }

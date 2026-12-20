@@ -72,7 +72,7 @@ const cards = editions.map((edition) => {
 
   {hasMurals && (
     <section id="map" class="map-section" aria-labelledby="map-title">
-      <div class="topline"><span class="label">{t.mapLabel}</span><span>[01 — {mapTotal}]</span></div>
+      <div class="topline"><span class="label">{t.mapLabel}</span></div>
       <MuralMap lang={lang} entries={entries} />
     </section>
   )}
@@ -82,7 +82,6 @@ const cards = editions.map((edition) => {
       <div class="topline"><span class="label">{t.collectionLabel}</span><span>{t.collectionNote}</span></div>
       <div class="collection-heading">
         <h2 id="murals-title" class="display">{t.collectionHeading}</h2>
-        <span>Lanzarote / {muralCount} {t.murals}</span>
       </div>
       <MuralCollection lang={lang} entries={entries} id="murals-carousel" />
     </section>

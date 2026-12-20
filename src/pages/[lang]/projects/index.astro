@@ -60,7 +60,8 @@ const cards = projects.map((project) => ({
   }
   .project-card { scroll-margin-top: var(--space-4); }
   .project-card:target .project-title { color: var(--color-accent); }
-  .project-images img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-surface); }
+  /* `project-images` is also the class of the carousel track, which carries the Carousel scope, not this page's. */
+  :global(.project-images) img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-surface); }
   .project-title { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-sm); }
   .project-title::before { content: none; }
   .project-meta, .project-credits { margin-bottom: var(--space-2); font-size: var(--text-xs); }

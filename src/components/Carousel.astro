@@ -105,19 +105,19 @@ const [lg, md, sm] = perView;
     Overlay: the controls sit over the bottom of the slides, so moving on needs no scroll. The ticks are
     short dashes in the photo's light ink, the current one longer and solid; PREV / NEXT keep only the arrows.
   */
-  .carousel.is-overlay { position: relative; }
+  .carousel.is-overlay { position: relative; --overlay-bottom: clamp(var(--space-4), 6svh, var(--space-5)); }
   .is-overlay .carousel-track { padding-bottom: 0; }
   .is-overlay .carousel-controls {
     position: absolute;
-    inset: auto 0 var(--space-3);
+    inset: auto 0 var(--overlay-bottom);
     z-index: 2;
     margin: 0;
-    gap: var(--space-2);
+    gap: var(--space-3);
     color: var(--color-on-photo);
     pointer-events: none;
   }
   .is-overlay .carousel-controls > * { pointer-events: auto; }
-  .is-overlay .carousel-step { font-size: var(--text-md); }
+  .is-overlay .carousel-step { padding: var(--space-2) var(--space-3); font-size: 2rem; line-height: 1; }
   .is-overlay .carousel-step-text {
     position: absolute;
     width: 1px;
@@ -126,19 +126,19 @@ const [lg, md, sm] = perView;
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .is-overlay .carousel-ticks { gap: var(--space-1); height: 1.5rem; }
+  .is-overlay .carousel-ticks { gap: var(--space-2); height: 2.5rem; }
   .is-overlay .carousel-ticks :global(button) { width: auto; }
   .is-overlay .carousel-ticks :global(button)::before {
-    width: 1rem;
-    height: 2px;
-    border-radius: 1px;
+    width: 1.75rem;
+    height: 3px;
+    border-radius: 1.5px;
     background: var(--color-on-photo);
     opacity: 0.45;
     transition: width 0.2s ease, opacity 0.2s ease;
   }
   .is-overlay .carousel-ticks :global(button[aria-current='true'])::before {
-    width: 2rem;
-    height: 2px;
+    width: 3.5rem;
+    height: 3px;
     background: var(--color-on-photo);
     opacity: 1;
   }
@@ -149,6 +149,12 @@ const [lg, md, sm] = perView;
   }
   @media (max-width: 40rem) {
     .carousel { --per-view: var(--per-view-sm); --gap: var(--space-3); }
+    /* Narrower dashes so every page's tick and both arrows still fit across a phone. */
+    .is-overlay .carousel-controls { gap: var(--space-1); }
+    .is-overlay .carousel-step { padding-inline: var(--space-2); font-size: 1.75rem; }
+    .is-overlay .carousel-ticks { gap: var(--space-1); }
+    .is-overlay .carousel-ticks :global(button)::before { width: 1rem; }
+    .is-overlay .carousel-ticks :global(button[aria-current='true'])::before { width: 2rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .carousel-track { scroll-behavior: auto; }

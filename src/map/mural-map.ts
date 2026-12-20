@@ -31,8 +31,10 @@ export function mountMuralMap(section: HTMLElement): L.Map {
   });
 
   canvas.replaceChildren();
-  // Opens on the whole island, as drawn. No wheel zoom: the map sits in a scrolling page; buttons and pinch still zoom.
-  const map = createIllustrationMap(canvas, illustration, undefined, { scrollWheelZoom: false });
+  // Opens one "+" closer than the whole drawing, centred on the murals, and zooms in at most two levels past
+  // the whole drawing. No wheel zoom: the map sits in a scrolling page; buttons and pinch still zoom.
+  const murals = L.latLngBounds(entries.map(({ marker }) => marker.getLatLng()));
+  const map = createIllustrationMap(canvas, illustration, murals, { scrollWheelZoom: false }, { initial: 1, max: 2 });
   for (const { marker } of entries) marker.addTo(map);
 
   const filters = section.querySelector<HTMLFormElement>('[data-map-filters]');
