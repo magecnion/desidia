@@ -1,7 +1,8 @@
 ---
 import { commitSha } from '../../scripts/commit.mjs';
+import { loadSite } from '../catalog';
 import { localePath, locales, ui, type Locale } from '../i18n';
-import { association, socials } from '../site';
+import Socials from '../components/Socials.astro';
 import '../styles/global.css';
 
 export type NavSection = 'festival' | 'projects' | 'about' | 'contact';
@@ -18,6 +19,7 @@ interface Props {
 const { lang, title, segments = [], current } = Astro.props;
 const t = ui[lang];
 const sha = commitSha();
+const { socials, association } = await loadSite();
 const home = localePath(lang);
 // A `hero` slot goes full-bleed above `main`, with the header laid over it in light ink.
 const hasHero = Astro.slots.has('hero');
@@ -62,12 +64,8 @@ const ariaCurrent = (section: NavSection) =>
     </main>
     <footer class="site-footer">
       <img class="footer-wordmark" src="/desidia-logo.svg" alt="" width="208" height="92">
-      <ul class="footer-socials" aria-label={t.socials}>
-        {socials.map(({ platform, url }) => (
-          <li class="label"><a href={url} target="_blank" rel="noopener" aria-label={`${platform} (${t.newTab})`}>{platform} <span aria-hidden="true">↗</span></a></li>
-        ))}
-      </ul>
-      <p class="muted">{association}<br>© {new Date().getFullYear()}</p>
+      <Socials lang={lang} socials={socials} />
+      <p class="muted">{association.name}<br>© {new Date().getFullYear()}</p>
       <small class="muted"><span class="bracket">{t.commit}</span> <code>{sha}</code></small>
     </footer>
   </body>
@@ -121,7 +119,6 @@ const ariaCurrent = (section: NavSection) =>
   }
   .footer-wordmark { width: 11rem; margin: -1rem 0 -1rem -0.5rem; }
   .site-footer p { margin: 0; }
-  .footer-socials { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
   @media (max-width: 64rem) {
     .site-location { display: none; }
   }

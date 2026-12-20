@@ -1,6 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { locales, ui, type Locale } from '../../i18n';
+import Carousel from '../../components/Carousel.astro';
+import Socials from '../../components/Socials.astro';
+import { loadProjects, loadSite } from '../../catalog';
+import { homeSlides } from '../../home/slides';
+import { localePath, localize, locales, ui, type Locale } from '../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
@@ -8,7 +12,131 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const t = ui[lang];
+const [site, projects] = await Promise.all([loadSite(), loadProjects()]);
+
+type Card = {
+  kind: string;
+  title: string;
+  text?: string;
+  image?: string;
+  href: string;
+  cta: string;
+  /** External links open in a new tab; PDFs download. */
+  target?: 'external' | 'download';
+};
+const slides: Card[] = homeSlides(site, projects).map((slide): Card => {
+  switch (slide.kind) {
+    case 'festival':
+      return { kind: slide.kind, title: t.festival, text: localize(slide.text, lang), image: slide.image, href: localePath(lang, 'festival'), cta: t.seeFestival };
+    case 'call':
+      return {
+        kind: slide.kind,
+        title: localize(slide.title, lang) ?? t.call,
+        text: localize(slide.text, lang),
+        image: slide.image,
+        href: slide.link.href,
+        cta: slide.link.kind === 'file' ? t.downloadCall : t.openCall,
+        target: slide.link.kind === 'file' ? 'download' : 'external',
+      };
+    case 'project':
+      return { kind: slide.kind, title: localize(slide.title, lang) ?? '', image: slide.image, href: `${localePath(lang, 'projects')}#${slide.id}`, cta: t.seeProject };
+  }
+});
+const bio = localize(site.bio_short, lang);
 ---
 <Layout lang={lang} title={t.collective}>
-  <h1>{t.collective}</h1>
+  <h1 class="visually-hidden">{t.collective}</h1>
+
+  <section class="featured-slides" aria-label={t.featured}>
+    <Carousel lang={lang} label={t.featured} class="slides" perView={[1, 1, 1]}>
+      {slides.map((slide, index) => (
+        <li class="slide" data-slide={slide.kind} role="group" aria-roledescription={t.slide} aria-label={`${index + 1} / ${slides.length}: ${slide.title}`}>
+          <div class="slide-media">
+            {slide.image
+              ? <img src={slide.image} alt={slide.title} loading={index === 0 ? 'eager' : 'lazy'}>
+              : <img class="slide-placeholder" src="/desidia-logo.svg" alt="" width="520" height="230">}
+          </div>
+          <div class="slide-copy">
+            <h2 class="slide-title display">{slide.title}</h2>
+            {slide.text && <p class="justify">{slide.text}</p>}
+            <a class="slide-link label" href={slide.href}
+              target={slide.target === 'external' ? '_blank' : undefined}
+              rel={slide.target === 'external' ? 'noopener' : undefined}
+              download={slide.target === 'download' ? '' : undefined}
+              aria-label={slide.target === 'external' ? `${slide.cta}: ${slide.title} (${t.newTab})` : `${slide.cta}: ${slide.title}`}>
+              {slide.cta} <span aria-hidden="true">{slide.target === 'download' ? '↓' : '↗'}</span>
+            </a>
+          </div>
+        </li>
+      ))}
+    </Carousel>
+  </section>
+
+  {bio && (
+    <section class="home-bio" aria-labelledby="bio-title">
+      <h2 id="bio-title">{t.collective}</h2>
+      <p class="bio-text">{bio}</p>
+    </section>
+  )}
+
+  <section class="home-definition" aria-labelledby="definition-title">
+    <h2 id="definition-title" class="visually-hidden">{t.definition}</h2>
+    <p class="definition">
+      <dfn lang="es">Desidia.</dfn>{' '}
+      <span class="definition-origin">{t.definitionOrigin} <i lang="la">desidia</i>.</span>{' '}
+      <abbr class="muted">{t.definitionGrammar}</abbr>{' '}
+      <span>{t.definitionMeaning}</span>
+    </p>
+  </section>
+
+  <section class="home-contact" aria-labelledby="home-contact-title">
+    <h2 id="home-contact-title">{t.contact}</h2>
+    <Socials lang={lang} socials={site.socials} />
+    <a class="label" href={localePath(lang, 'contact')}>{t.goToContact} <span aria-hidden="true">→</span></a>
+  </section>
 </Layout>
+
+<style>
+  .featured-slides { margin-top: var(--space-4); }
+  .slide {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-4);
+    align-items: end;
+  }
+  .slide-media { aspect-ratio: 3 / 2; overflow: hidden; background: var(--color-shade); }
+  .slide-media img { width: 100%; height: 100%; object-fit: cover; }
+  .slide-media .slide-placeholder { object-fit: contain; padding: 12%; filter: brightness(0) invert(1); }
+  .slide-copy { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-2); }
+  .slide-title { font-size: clamp(1.75rem, 3.5vw, 3rem); }
+  .slide-copy p { margin: 0; text-transform: none; }
+  .slide-link { align-self: start; font-size: var(--text-xs); }
+
+  .home-bio { max-width: 48rem; }
+  .bio-text { font-size: var(--text-md); text-transform: none; letter-spacing: 0; line-height: 1.5; }
+
+  .home-definition {
+    margin-block: var(--space-5);
+    padding-block: var(--space-5);
+    border-block: 1px solid var(--color-line);
+  }
+  .definition { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin: 0; }
+  .definition dfn {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: normal;
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+  .definition i { text-transform: none; }
+  .definition abbr { text-decoration: none; }
+
+  .home-contact { display: flex; flex-direction: column; gap: var(--space-3); }
+  .home-contact h2 { margin-top: 0; }
+
+  @media (max-width: 40rem) {
+    .slide { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  }
+</style>
