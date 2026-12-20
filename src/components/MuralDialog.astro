@@ -1,0 +1,103 @@
+---
+import { localePath, localize, ui, type Locale } from '../i18n';
+import { mapUrl, type Mural } from '../mural/domain';
+
+interface Props {
+  lang: Locale;
+  mural: Mural;
+  number: string;
+}
+
+const { lang, mural, number } = Astro.props;
+const t = ui[lang];
+const description = localize(mural.description, lang);
+const image = mural.images[0];
+---
+{/* Opened by any `[data-open-mural]` link (see MuralDialogs script); closes with Esc, × or a backdrop click. */}
+<dialog class="mural-dialog" id={`mural-${mural.id}`} aria-labelledby={`mural-${mural.id}-title`}>
+  <div class="dialog-body">
+    <div class="dialog-top">
+      <span class="label">{number} / {t.collectionLabel}</span>
+      <form method="dialog"><button class="icon-button" aria-label={t.close}>×</button></form>
+    </div>
+    {image && <img class="dialog-image" src={image.url} alt="" loading="lazy">}
+    <div class="dialog-details">
+      <h2 id={`mural-${mural.id}-title`} class="dialog-title">{mural.title}</h2>
+      <span>{mural.location.address}</span>
+    </div>
+    <p class="muted">
+      {mural.year} · {mural.artists.map((artist, index) => (
+        <>{index > 0 && ', '}<a href={localePath(lang, 'artists', artist.id)}>{artist.name}</a></>
+      ))}
+    </p>
+    {description && <p class="dialog-description justify">{description}</p>}
+    <div class="dialog-links">
+      <a href={localePath(lang, 'murals', mural.id)}>{t.viewMural} ↗</a>
+      <a href={mapUrl(mural.location)}>{t.openMap} ↗</a>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .mural-dialog {
+    width: min(53rem, calc(100% - 1.5rem));
+    max-height: calc(100svh - 1.5rem);
+    padding: 0;
+    border: 0;
+    color: inherit;
+    background: var(--color-bg);
+  }
+  .mural-dialog::backdrop { background: color-mix(in srgb, var(--color-shade) 75%, transparent); }
+  /* Padding lives here so a click on the dialog element itself is a backdrop click. */
+  .dialog-body { padding: var(--space-4); }
+  .dialog-top { display: flex; justify-content: space-between; align-items: center; margin: -0.5rem -0.5rem 0 0; }
+  .dialog-top form { margin: 0; }
+  .dialog-image {
+    width: 100%;
+    max-height: 56svh;
+    object-fit: contain;
+    background: var(--color-surface);
+    margin-top: var(--space-3);
+  }
+  .dialog-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin-block: var(--space-3) var(--space-2);
+  }
+  .dialog-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    text-transform: none;
+    letter-spacing: -0.01em;
+  }
+  .dialog-title::before { content: none; }
+  .dialog-description { color: var(--color-muted); }
+  .dialog-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+  @media (max-width: 40rem) {
+    .dialog-body { padding: var(--space-3); }
+    .dialog-details { flex-direction: column; gap: var(--space-1); }
+    .dialog-title { font-size: 1.5rem; }
+  }
+</style>
+
+<script>
+  // One listener for every trigger on the page; plain clicks open the dialog, modified clicks follow the link.
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const trigger = (event.target as Element).closest<HTMLElement>('[data-open-mural]');
+    const dialog = trigger && document.getElementById(`mural-${trigger.dataset.openMural}`);
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    event.preventDefault();
+    dialog.showModal();
+  });
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog.mural-dialog')) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+</script>

@@ -1,0 +1,65 @@
+.mural-marker {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: var(--color-accent, #e0352b);
+  box-shadow: 0 0 0 1px #0006;
+}
+
+/* The island drawing has a transparent sea: the page background (white in the CMS) is the sea. */
+.leaflet-container { font: inherit; letter-spacing: inherit; background: var(--color-bg, #fff); }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  border-radius: 0;
+  color: var(--color-ink, #111);
+  box-shadow: none;
+  border: 1px solid var(--color-ink, #111);
+}
+.leaflet-popup-content { margin: var(--space-3, 1rem); line-height: var(--leading-ui, 1.35); }
+.leaflet-container a { color: inherit; }
+.leaflet-bar, .leaflet-bar a { border-radius: 0 !important; }
+
+/* Visitor map: numbered square markers with a ring of page background, as in the prototype. */
+.mural-marker.numbered {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--color-on-photo, #fff);
+  font: 0.6875rem/1 var(--font-mono, monospace);
+  box-shadow: 0 0 0 4px var(--color-bg, #fff);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.mural-marker.numbered:hover,
+.mural-marker.numbered:focus-visible,
+.mural-marker.numbered.is-selected {
+  background: var(--color-ink, #111);
+}
+
+/* Visitor map: murals with a photo show it as a thumbnail; hover, focus or an open popover outline it. */
+.mural-marker.thumbnail {
+  overflow: hidden;
+  border: 0;
+  background: var(--color-surface, #e6e6e6);
+  box-shadow: 0 0 0 3px var(--color-bg, #fff);
+  cursor: pointer;
+}
+.mural-marker.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mural-marker.thumbnail:hover,
+.mural-marker.thumbnail:focus-visible,
+.mural-marker.thumbnail.is-selected {
+  box-shadow: 0 0 0 3px var(--color-bg, #fff), 0 0 0 4px var(--color-ink, #111);
+}
+
+/* Visitor map: the mural card a marker opens. */
+.mural-popup .leaflet-popup-content { width: auto !important; }
+.mural-popup .leaflet-popup-close-button { color: var(--color-ink, #111); }
+
+/* Levels of detail: the inline illustration's .lod-N groups (hidden by its own styles) appear as you zoom in; see base-layer.ts. */
+.leaflet-container.show-lod-1 .island-map .lod-1,
+.leaflet-container.show-lod-2 .island-map .lod-2 { display: inline; }

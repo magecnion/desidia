@@ -1,0 +1,39 @@
+{
+  "es": {
+    "title": "Tomaquetoma",
+    "year": 2024,
+    "location": {
+      "address": "Calle nosenosnose",
+      "lat": 28,
+      "lng": 29
+    },
+    "position": {
+      "x": 0.5216,
+      "y": 0.6846
+    },
+    "description": "en un pueblo italiano, al pie de las montañas",
+    "artists": [
+      "badd6d89-9493-4234-8001-83ac810ab042",
+      "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+    ],
+    "images": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.46.png",
+        "featured_artists": [
+          "badd6d89-9493-4234-8001-83ac810ab042"
+        ]
+      },
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.42.png",
+        "featured_artists": [
+          "badd6d89-9493-4234-8001-83ac810ab042"
+        ]
+      }
+    ],
+    "audios": [],
+    "videos": []
+  },
+  "en": {
+    "description": ""
+  }
+}

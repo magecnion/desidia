@@ -1,0 +1,122 @@
+---
+import Carousel from './Carousel.astro';
+import { localePath, ui, type Locale } from '../i18n';
+import type { Mural } from '../mural/domain';
+
+interface Props {
+  lang: Locale;
+  /** Murals with their collection number ("01"). Clicking one opens its `MuralDialog` if the page renders it. */
+  entries: { mural: Mural; number: string }[];
+  /** Id of the carousel, targeted by the year tabs. Must be unique on the page. */
+  id: string;
+}
+
+const { lang, entries, id } = Astro.props;
+const t = ui[lang];
+// Year tabs, newest first.
+const years = [...new Set(entries.map(({ mural }) => mural.year))].sort((a, b) => b - a);
+---
+<div class="mural-collection" data-mural-collection>
+  {/* Filtering needs JavaScript: without it the tabs stay hidden and every mural shows. */}
+  {years.length > 1 && (
+    <div class="year-tabs" role="tablist" aria-label={t.yearTabs} data-year-tabs hidden>
+      {['', ...years].map((year, index) => (
+        <button type="button" role="tab" class="label" data-year={year} aria-selected={index === 0 ? 'true' : 'false'} aria-controls={id} tabindex={index === 0 ? 0 : -1}>
+          {year || t.allYears}
+        </button>
+      ))}
+    </div>
+  )}
+  {entries.length ? (
+    <Carousel lang={lang} label={t.murals} class="murals" id={id}>
+      {entries.map(({ mural, number }) => {
+        const href = localePath(lang, 'murals', mural.id);
+        return (
+          <li data-year={mural.year}>
+            <a class="mural-image" href={href} data-open-mural={mural.id} tabindex="-1" aria-hidden="true">
+              {mural.images[0] && <img src={mural.images[0].url} alt="" loading="lazy">}
+            </a>
+            <div class="mural-caption">
+              <div>
+                <h3><span class="caption-index muted">{number}</span>{mural.title}</h3>
+                <p class="muted">{mural.location.address} · {mural.year}</p>
+              </div>
+              <a class="icon-button" href={href} data-open-mural={mural.id} aria-label={`${t.openMural}: ${mural.title}`}>+</a>
+            </div>
+          </li>
+        );
+      })}
+    </Carousel>
+  ) : <p>{t.noMurals}</p>}
+</div>
+
+<style>
+  .year-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-4);
+    font-size: var(--text-xs);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .year-tabs[hidden] { display: none; }
+  .year-tabs button {
+    margin-bottom: -1px;
+    padding: var(--space-2) 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+  .year-tabs button::before { content: none; }
+  .year-tabs button:hover { opacity: 0.65; }
+  .year-tabs button[aria-selected='true'] { color: var(--color-accent); border-bottom-color: currentColor; }
+  .mural-image { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-surface); }
+  .mural-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .mural-image:hover img { transform: scale(1.035); }
+  .mural-caption { display: flex; justify-content: space-between; align-items: start; gap: var(--space-3); padding-top: var(--space-3); }
+  .mural-caption h3 { font-size: var(--text-sm); }
+  .mural-caption p { margin: var(--space-1) 0 0; font-size: var(--text-xs); }
+  .mural-caption .icon-button { margin-top: -0.5rem; }
+  .caption-index { margin-right: var(--space-3); }
+</style>
+
+<script>
+  // Year tabs: show only the murals from the selected year ('' = all), then re-layout the carousel.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-mural-collection]')) {
+    const tablist = root.querySelector<HTMLElement>('[data-year-tabs]');
+    const carousel = root.querySelector<HTMLElement>('[data-carousel]');
+    if (!tablist || !carousel) continue;
+    const tabs = [...tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const items = [...carousel.querySelectorAll<HTMLElement>('[data-carousel-track] > li')];
+    const select = (tab: HTMLButtonElement) => {
+      for (const other of tabs) {
+        other.setAttribute('aria-selected', String(other === tab));
+        other.tabIndex = other === tab ? 0 : -1;
+      }
+      const year = tab.dataset.year;
+      for (const item of items) item.hidden = Boolean(year) && item.dataset.year !== year;
+      carousel.dispatchEvent(new Event('carousel:refresh'));
+    };
+    tablist.addEventListener('click', (event) => {
+      const tab = (event.target as Element).closest<HTMLButtonElement>('[role="tab"]');
+      if (tab) select(tab);
+    });
+    // Arrow keys move between tabs (roving tabindex).
+    tablist.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const tab = tabs[(index + step + tabs.length) % tabs.length];
+      tab.focus();
+      select(tab);
+      event.preventDefault();
+    });
+    tablist.hidden = false;
+  }
+</script>

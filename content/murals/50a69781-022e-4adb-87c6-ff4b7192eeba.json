@@ -1,0 +1,39 @@
+{
+  "es": {
+    "title": "menina",
+    "year": 2026,
+    "location": {
+      "address": "Calle heiuhei",
+      "lat": 23,
+      "lng": 21
+    },
+    "position": {
+      "x": 0.5203,
+      "y": 0.702
+    },
+    "description": "ehiue udehid uhdeiude",
+    "artists": [
+      "50044021-56f2-4d40-b5b2-643606a1cdd4",
+      "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+    ],
+    "images": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.26.png",
+        "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4"
+        ]
+      },
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.34.png",
+        "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4"
+        ]
+      }
+    ],
+    "audios": [],
+    "videos": []
+  },
+  "en": {
+    "description": ""
+  }
+}

@@ -1,0 +1,165 @@
+---
+import { localePath, ui, type Locale } from '../i18n';
+import { illustration } from '../map/illustration';
+import type { Mural } from '../mural/domain';
+
+interface Props {
+  lang: Locale;
+  entries: { mural: Mural; number: string }[];
+}
+
+const { lang, entries } = Astro.props;
+const t = ui[lang];
+const total = String(entries.length).padStart(2, '0');
+// Filter options come from the murals on the map: newest year first, artists by name.
+const years = [...new Set(entries.map(({ mural }) => mural.year))].sort((a, b) => b - a);
+const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((artist) => [artist.id, artist])).values()]
+  .sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+<div class="map-layout" data-mural-map>
+  <div class="map-intro">
+    <h2 id="map-title" class="display">{t.mapHeading}</h2>
+    <p class="map-subtitle muted">{t.mapSubtitle}</p>
+    {/* Filtering needs the interactive map: the form stays hidden until it loads. */}
+    {entries.length > 1 && (
+      <form class="map-filters" data-map-filters hidden aria-label={t.mapFilters}>
+        <label>
+          <span>{t.year}</span>
+          <select name="year">
+            <option value="">{t.allYears}</option>
+            {years.map((year) => <option value={year}>{year}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>{t.artists}</span>
+          <select name="artist">
+            <option value="">{t.allArtists}</option>
+            {artists.map((artist) => <option value={artist.id}>{artist.name}</option>)}
+          </select>
+        </label>
+      </form>
+    )}
+    {/* "Showing 04 of 04 murals"; the script updates the first number as the filters change. */}
+    <p class="map-count" aria-live="polite">
+      {t.showing} <strong class="map-count-shown" data-map-shown>{total}</strong> {t.of} {total} {t.murals}
+    </p>
+  </div>
+
+  <div class="map-frame frame">
+    {/* Without JavaScript (or until the map loads) this shows the plain illustration. */}
+    <div class="map-canvas" data-map-canvas role="region" aria-label={t.map} style={`--ratio: ${illustration.width} / ${illustration.height}`}>
+      <img src={illustration.url} alt="" width={illustration.width} height={illustration.height} loading="lazy">
+    </div>
+  </div>
+
+  <div class="map-side">
+    {entries.length > 0 && <p class="map-hint">{t.mapHint}</p>}
+    <p class="map-empty muted" data-map-empty hidden>{t.noMatchingMurals}</p>
+    {/* Each mural's card, opened as a popover by its marker; never shown in the page itself. */}
+    <div hidden>
+      {entries.map(({ mural, number }) => (
+        <article class="map-preview" data-mural-preview data-number={number} data-x={mural.position.x} data-y={mural.position.y} data-year={mural.year} data-artists={mural.artists.map((artist) => artist.id).join(' ')}>
+          <div class="map-preview-image">
+            {mural.images[0] && <img src={mural.images[0].url} alt="" loading="lazy">}
+          </div>
+          <div class="map-preview-row">
+            <div>
+              <h3>{number} / {mural.title}</h3>
+              <p class="muted">{mural.location.address}</p>
+            </div>
+            <a class="icon-button" href={localePath(lang, 'murals', mural.id)} data-open-mural={mural.id} aria-label={`${t.openMural}: ${mural.title}`}>↗</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .map-layout {
+    display: grid;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.6fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--space-4) var(--space-5);
+    margin-top: var(--space-5);
+  }
+  .map-intro { grid-column: 1; grid-row: 1; }
+  .map-subtitle { margin: var(--space-3) 0 0; font-size: var(--text-xs); white-space: pre-line; }
+  .map-frame { grid-column: 2; grid-row: 1 / span 2; position: relative; padding: 0.75rem; }
+  /* The island drawing is portrait with a transparent sea: cap the height and let the page background be the sea. */
+  .map-canvas {
+    aspect-ratio: var(--ratio);
+    width: 100%;
+    max-height: min(85svh, 52rem);
+    background: var(--color-bg);
+    overflow: hidden;
+  }
+  .map-canvas > img { width: 100%; height: 100%; object-fit: contain; }
+  /* Corner marks sit above the Leaflet panes. */
+  .map-frame::before, .map-frame::after { z-index: 1000; }
+  .map-side {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: var(--space-3);
+    font-size: var(--text-xs);
+  }
+  .map-coordinates { margin: 0 0 auto; }
+  .map-hint, .map-empty { margin: 0; }
+  .map-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.5em; margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+  .map-count-shown {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--color-accent);
+  }
+  .map-filters { display: grid; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--text-xs); }
+  .map-filters[hidden] { display: none; }
+  .map-filters label { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: var(--space-2); }
+  .map-filters select {
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+    border: var(--hairline);
+    border-radius: 0;
+    background: var(--color-bg);
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .map-filters select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+  /* The card inside the marker's popover (it keeps these scoped styles when Leaflet moves it there). */
+  .map-preview { width: 15rem; font-size: var(--text-xs); }
+  .map-preview-image { aspect-ratio: 16 / 9; background: var(--color-surface); margin-bottom: var(--space-3); }
+  .map-preview-image img { width: 100%; height: 100%; object-fit: cover; }
+  .map-preview-row { display: flex; justify-content: space-between; align-items: start; gap: var(--space-3); }
+  .map-preview h3 { font-size: var(--text-sm); }
+  .map-preview p { margin: var(--space-1) 0 0; }
+
+  @media (max-width: 50rem) {
+    .map-layout { grid-template-columns: 1fr; grid-template-rows: none; }
+    .map-intro, .map-frame, .map-side { grid-column: 1; grid-row: auto; }
+    .map-frame { padding: 0.5rem; }
+    .map-coordinates { display: none; }
+    .map-preview { width: 12rem; }
+  }
+</style>
+
+<script>
+  // Leaflet (script and CSS) loads only when the map is about to scroll into view.
+  const section = document.querySelector<HTMLElement>('[data-mural-map]');
+  if (section) {
+    const observer = new IntersectionObserver(async (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      const { mountMuralMap } = await import('../map/mural-map');
+      mountMuralMap(section);
+    }, { rootMargin: '400px 0px' });
+    observer.observe(section);
+  }
+</script>

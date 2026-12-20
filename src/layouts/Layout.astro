@@ -1,16 +1,33 @@
 ---
 import { commitSha } from '../../scripts/commit.mjs';
+import { loadCatalog } from '../catalog';
 import { localePath, locales, ui, type Locale } from '../i18n';
+import { muralNumber } from '../mural/domain';
+import '../styles/global.css';
 
 interface Props {
   lang: Locale;
   title: string;
   /** Path segments after the locale, used to link this page in other languages. */
   segments?: string[];
+  /** The nav section this page belongs to. On the home page its script follows the scroll instead. */
+  current?: NavSection;
 }
 
-const { lang, title, segments = [] } = Astro.props;
+type NavSection = 'map' | 'murals' | 'artists';
+
+const { lang, title, segments = [], current } = Astro.props;
+const t = ui[lang];
 const sha = commitSha();
+const { murals, artists } = await loadCatalog();
+const home = localePath(lang);
+// A `hero` slot goes full-bleed above `main`, with the header laid over it in light ink.
+const hasHero = Astro.slots.has('hero');
+const nav: { section: NavSection; label: string; count?: string }[] = [
+  { section: 'map', label: t.map },
+  { section: 'murals', label: t.murals, count: muralNumber(murals.length - 1) },
+  { section: 'artists', label: t.artists, count: String(artists.length).padStart(2, '0') },
+];
 ---
 <!doctype html>
 <html lang={lang}>
@@ -18,28 +35,96 @@ const sha = commitSha();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
+    <meta name="description" content={t.description}>
     {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
-    <style is:global>
-      body { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6; }
-      img, video { max-width: 100%; height: auto; }
-      code { overflow-wrap: anywhere; }
-      header, footer { display: flex; justify-content: space-between; gap: 1rem; }
-    </style>
   </head>
-  <body>
-    <header>
-      <a href={localePath(lang)}>Desidia</a>
-      <nav>
-        {locales.filter((locale) => locale !== lang).map((locale) => (
-          <a href={localePath(locale, ...segments)} hreflang={locale} lang={locale}>{ui[locale].language}</a>
-        ))}
+  <body class:list={{ 'has-hero': hasHero }}>
+    <div class="viewport-frame frame" aria-hidden="true"></div>
+    <header class="site-header">
+      <a class="wordmark" href={home}><img src="/desidia-logo.svg" alt="Desidia" width="208" height="92"></a>
+      <nav class="site-nav" aria-label={t.mainNav}>
+        <ul>
+          {nav.map(({ section, label, count }) => (
+            <li class="label">
+              <a href={`${home}#${section}`} data-nav-section={section} aria-current={section === current ? 'page' : undefined}>
+                {label}{count && <> <span class="bracket">{count}</span></>}
+              </a>
+            </li>
+          ))}
+          {locales.filter((locale) => locale !== lang).map((locale) => (
+            <li class="label"><a href={localePath(locale, ...segments)} hreflang={locale} lang={locale}>{ui[locale].language}</a></li>
+          ))}
+        </ul>
       </nav>
+      <p class="site-location">Lanzarote, ES<br>29°02′ N · 13°37′ W</p>
     </header>
+    <slot name="hero" />
     <main>
       <slot />
     </main>
-    <footer>
-      <small>{ui[lang].commit}: <code>{sha}</code></small>
+    <footer class="site-footer">
+      <img class="footer-wordmark" src="/desidia-logo.svg" alt="" width="208" height="92">
+      <p class="muted">{t.footerNote}<br>© Desidia {new Date().getFullYear()}</p>
+      <small class="muted"><span class="bracket">{t.commit}</span> <code>{sha}</code></small>
     </footer>
   </body>
 </html>
+
+<style>
+  /* Corner marks fixed to the viewport. Light ink with `difference` reads dark on the page and light on photos. */
+  .viewport-frame {
+    position: fixed;
+    inset: var(--frame-inset);
+    z-index: 2000;
+    mix-blend-mode: difference;
+    /* Purely decorative: it covers the whole viewport, so it must let clicks, touches and the wheel through. */
+    pointer-events: none;
+  }
+  .viewport-frame::before, .viewport-frame::after { --c: var(--color-on-photo); }
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .has-hero .site-header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    color: var(--color-on-photo);
+  }
+  /* The logo is dark ink; over the hero photo it turns light. */
+  .has-hero .wordmark img { filter: brightness(0) invert(1); }
+  .wordmark { display: block; line-height: 0; }
+  /* Negative margins trim the SVG's built-in padding around the tilted lettering. */
+  .wordmark img { display: block; width: 9rem; height: auto; margin: -1rem 0 -1rem -0.5rem; }
+  .site-nav { margin-left: auto; }
+  .site-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+  .site-nav a { transition: color 0.2s ease; }
+  .site-nav a:hover { text-decoration: none; opacity: 0.65; }
+  .site-nav a[aria-current] { color: var(--color-accent); }
+  .site-location { margin: 0 0 0 var(--space-5); text-align: right; }
+  .site-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+    margin-top: var(--space-5);
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--color-line);
+  }
+  .footer-wordmark { width: 11rem; margin: -1rem 0 -1rem -0.5rem; }
+  .site-footer p { margin: 0; }
+  @media (max-width: 64rem) {
+    .site-location { display: none; }
+  }
+  @media (max-width: 40rem) {
+    .site-header { padding-block: var(--space-3); }
+    .wordmark img { width: 7.5rem; }
+    .site-nav ul { flex-direction: column; align-items: end; gap: var(--space-1); }
+    .site-footer small { width: 100%; }
+  }
+</style>
