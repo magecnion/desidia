@@ -23,8 +23,6 @@ const t = ui[lang];
 // on the map, the dialogs and the edition and artist pages.
 const entries = catalog.murals.map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }));
 const hasMurals = entries.length > 0;
-const mapTotal = hasMurals ? muralNumber(entries.length - 1) : '';
-const muralCount = String(entries.length).padStart(2, '0');
 // The featured mural is the newest one with an image: the first of the latest year that has one.
 const latestYear = Math.max(...entries.map(({ mural }) => mural.year));
 const featured = entries.find(({ mural }) => mural.year === latestYear && mural.images.length > 0) ?? entries.find(({ mural }) => mural.images.length > 0);

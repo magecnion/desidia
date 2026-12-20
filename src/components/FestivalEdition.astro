@@ -26,7 +26,6 @@ const entries = catalog.murals
   .map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }))
   .filter(({ mural }) => mural.year === year);
 const { artists } = editionCatalog(catalog, year);
-const muralCount = String(entries.length).padStart(2, '0');
 const artistCount = String(artists.length).padStart(2, '0');
 
 const identityText = localize(edition.identity.text, lang);
