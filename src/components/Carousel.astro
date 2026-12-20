@@ -1,0 +1,193 @@
+---
+import { ui, type Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+  /** Accessible name of the carousel. */
+  label: string;
+  /** Id of the root, e.g. for `aria-controls` from outside. */
+  id?: string;
+  /** Classes for the `<ul>` track (e.g. `murals`). */
+  class?: string;
+  /** Items visible at once: wide screens, tablets, phones. Fractions let the next item peek in. */
+  perView?: [number, number, number];
+}
+
+const { lang, label, id, class: className, perView = [3, 2, 1.15] } = Astro.props;
+const t = ui[lang];
+const [lg, md, sm] = perView;
+---
+{/*
+  A horizontal, scroll-snapping list; the slot holds its `<li>` items. Without JavaScript it is a plain
+  scrollable strip. With it, PREV / NEXT move one page (as many items as fit) and the ticks jump to a page.
+*/}
+<div id={id} class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label={label}
+  style={`--per-view-lg: ${lg}; --per-view-md: ${md}; --per-view-sm: ${sm}`}>
+  <ul class:list={['carousel-track', className]} data-carousel-track>
+    <slot />
+  </ul>
+  <div class="carousel-controls" data-carousel-controls hidden>
+    <button type="button" class="carousel-step label" data-carousel-prev><span aria-hidden="true">‹</span> {t.prev}</button>
+    <div class="carousel-ticks" data-carousel-ticks></div>
+    <button type="button" class="carousel-step label" data-carousel-next>{t.next} <span aria-hidden="true">›</span></button>
+  </div>
+</div>
+
+<style>
+  .carousel { --per-view: var(--per-view-lg); --gap: var(--space-4); }
+  .carousel-track {
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--per-view) - 1) * var(--gap)) / var(--per-view));
+    gap: var(--gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    margin: 0;
+    padding: 0 0 var(--space-3);
+    list-style: none;
+  }
+  .carousel-track > :global(li) { scroll-snap-align: start; min-width: 0; }
+  /* With working controls the scrollbar is redundant; touch and trackpad scrolling still work. */
+  .carousel.is-enhanced .carousel-track { scrollbar-width: none; }
+  .carousel.is-enhanced .carousel-track::-webkit-scrollbar { display: none; }
+
+  .carousel-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .carousel-controls[hidden] { display: none; }
+  .carousel-step {
+    display: inline-flex;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  .carousel-step::before { content: none; }
+  .carousel-step:hover:not(:disabled) { opacity: 0.65; }
+  .carousel-step:disabled { opacity: 0.3; cursor: default; }
+  .carousel-ticks { display: flex; align-items: center; gap: 0.375rem; height: 1.5rem; }
+  .carousel-ticks :global(button) {
+    width: 0.5rem;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  /* Each tick is a hairline; the current page's tick is taller and solid. */
+  .carousel-ticks :global(button)::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 0.875rem;
+    margin: auto;
+    background: var(--color-muted);
+    transition: height 0.2s ease;
+  }
+  .carousel-ticks :global(button[aria-current='true'])::before { height: 1.5rem; background: var(--color-ink); }
+
+  @media (max-width: 64rem) {
+    .carousel { --per-view: var(--per-view-md); }
+  }
+  @media (max-width: 40rem) {
+    .carousel { --per-view: var(--per-view-sm); --gap: var(--space-3); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carousel-track { scroll-behavior: auto; }
+  }
+</style>
+
+<script>
+  import { defaultLocale, ui, type Locale } from '../i18n';
+
+  const lang = document.documentElement.lang;
+  const t = ui[(lang in ui ? lang : defaultLocale) as Locale];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const track = root.querySelector<HTMLElement>('[data-carousel-track]')!;
+    const controls = root.querySelector<HTMLElement>('[data-carousel-controls]')!;
+    const prev = root.querySelector<HTMLButtonElement>('[data-carousel-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-carousel-next]')!;
+    const ticks = root.querySelector<HTMLElement>('[data-carousel-ticks]')!;
+    // Items hidden by a filter don't count; dispatch `carousel:refresh` on the root after changing them.
+    let items: HTMLElement[] = [];
+    const collect = () => { items = ([...track.children] as HTMLElement[]).filter((item) => !item.hidden); };
+    collect();
+
+    let perView = 1;
+    let pages = 1;
+    let current = 0;
+
+    const maxScroll = () => track.scrollWidth - track.clientWidth;
+    /** Index of the first item at or after the scroll position. */
+    const firstVisible = () => {
+      const index = items.findIndex((item) => item.offsetLeft >= track.scrollLeft - 1);
+      return index === -1 ? items.length - 1 : index;
+    };
+
+    const render = () => {
+      current = track.scrollLeft >= maxScroll() - 1 ? pages - 1 : Math.floor(firstVisible() / perView);
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft >= maxScroll() - 1;
+      ticks.querySelectorAll('button').forEach((tick, page) => tick.setAttribute('aria-current', String(page === current)));
+    };
+
+    const goTo = (page: number) => {
+      const item = items[Math.max(0, Math.min(page, pages - 1)) * perView];
+      if (item) track.scrollTo({ left: item.offsetLeft });
+    };
+
+    const layout = () => {
+      const [first, second] = items;
+      if (!first) {
+        controls.hidden = true;
+        root.classList.remove('is-enhanced');
+        return;
+      }
+      const step = second ? second.offsetLeft - first.offsetLeft : track.clientWidth;
+      const gap = step - first.offsetWidth;
+      // Whole items that fit; a peeking fraction doesn't count.
+      perView = Math.max(1, Math.floor((track.clientWidth + gap) / step + 0.01));
+      pages = Math.ceil(items.length / perView);
+      // Everything fits: no controls needed.
+      controls.hidden = maxScroll() <= 1;
+      root.classList.toggle('is-enhanced', !controls.hidden);
+      ticks.replaceChildren(...Array.from({ length: pages }, (_, page) => {
+        const tick = document.createElement('button');
+        tick.type = 'button';
+        tick.setAttribute('aria-label', `${t.page} ${page + 1} / ${pages}`);
+        tick.addEventListener('click', () => goTo(page));
+        return tick;
+      }));
+      render();
+    };
+
+    if (items.length === 0) continue;
+    prev.addEventListener('click', () => goTo(current - 1));
+    next.addEventListener('click', () => goTo(current + 1));
+    let frame = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    }, { passive: true });
+    new ResizeObserver(layout).observe(track);
+    root.addEventListener('carousel:refresh', () => {
+      collect();
+      track.scrollTo({ left: 0, behavior: 'instant' });
+      layout();
+    });
+  }
+</script>

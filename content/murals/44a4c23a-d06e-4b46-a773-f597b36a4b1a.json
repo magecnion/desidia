@@ -1,0 +1,39 @@
+{
+  "es": {
+    "title": "Bajo el sol",
+    "year": 2024,
+    "location": {
+      "address": "Calle Jose Mesa y lopez",
+      "lat": 29,
+      "lng": 23
+    },
+    "position": {
+      "x": 0.6485,
+      "y": 0.7238
+    },
+    "description": "",
+    "artists": [
+      "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+    ],
+    "images": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg",
+        "featured_artists": [
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "audios": [],
+    "videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ]
+  },
+  "en": {
+    "description": ""
+  }
+}

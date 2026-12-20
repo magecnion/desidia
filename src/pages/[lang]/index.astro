@@ -1,7 +1,12 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import Carousel from '../../components/Carousel.astro';
+import MuralCollection from '../../components/MuralCollection.astro';
+import MuralDialog from '../../components/MuralDialog.astro';
+import MuralMap from '../../components/MuralMap.astro';
 import { loadCatalog } from '../../catalog';
 import { localePath, locales, ui, type Locale } from '../../i18n';
+import { muralNumber } from '../../mural/domain';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
@@ -10,21 +15,211 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Locale;
 const t = ui[lang];
 const { murals, artists } = await loadCatalog();
+const entries = murals.map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }));
+// The hero's featured card shows the first mural with a photo.
+const featured = entries.find(({ mural }) => mural.images.length > 0);
+const total = muralNumber(murals.length - 1);
 ---
 <Layout lang={lang} title="Desidia">
-  <h1>Desidia</h1>
-  <h2>{t.murals}</h2>
-  {murals.length ? (
-    <ul class="murals">
-      {murals.map((mural) => (
-        <li><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a> ({mural.year})</li>
-      ))}
-    </ul>
-  ) : <p>{t.noMurals}</p>}
-  <h2>{t.artists}</h2>
-  {artists.length ? (
-    <ul class="artists">
-      {artists.map((artist) => <li><a href={localePath(lang, 'artists', artist.id)}>{artist.name}</a></li>)}
-    </ul>
-  ) : <p>{t.noArtists}</p>}
+  <section slot="hero" class="hero" aria-labelledby="hero-title">
+    {/* Plays once, muted, then fades to the hero's black (see script). Its own background is pure black too. */}
+    <video class="hero-video" src="/media/hero-mural.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+    <h1 id="hero-title" class="hero-wordmark"><img src="/desidia-logo.svg" alt="Desidia" width="520" height="230"></h1>
+    <div class="hero-bottom">
+      <div class="hero-intro">
+        <span class="label">{t.heroLabel}</span>
+        <p class="justify">{t.heroIntro}</p>
+      </div>
+      <a class="scroll-cue" href="#map">{t.exploreIsland} <span aria-hidden="true">↓</span></a>
+      {featured && (
+        <a class="featured" href={featured.href} data-open-mural={featured.mural.id}>
+          <img src={featured.mural.images[0].url} alt="" width="98" height="83">
+          <span class="featured-copy">
+            <span class="label">{t.onTheWalls}</span>
+            <span>{featured.mural.title}<br>{featured.mural.location.address} ↗</span>
+          </span>
+        </a>
+      )}
+    </div>
+  </section>
+
+  <section id="map" class="map-section" aria-labelledby="map-title">
+    <div class="topline"><span class="label">{t.mapLabel}</span><span>[01 — {total}]</span></div>
+    <MuralMap lang={lang} entries={entries} />
+  </section>
+
+  <section id="murals" class="collection" aria-labelledby="murals-title">
+    <div class="topline"><span class="label">{t.collectionLabel}</span><span>{t.collectionNote}</span></div>
+    <div class="collection-heading">
+      <h2 id="murals-title" class="display">{t.collectionHeading}</h2>
+      <span>Lanzarote / {total} {t.murals}</span>
+    </div>
+    <MuralCollection lang={lang} entries={entries} id="murals-carousel" />
+  </section>
+
+  <section id="artists" class="artists-section" aria-labelledby="artists-title">
+    <div class="topline"><span class="label">{t.artists}</span><span class="bracket">{String(artists.length).padStart(2, '0')}</span></div>
+    <h2 id="artists-title" class="display">{t.artistsHeading}</h2>
+    {artists.length ? (
+      <Carousel lang={lang} label={t.artists} class="artists" perView={[4, 3, 1.6]}>
+        {artists.map((artist) => (
+          <li>
+            <a class="artist-card" href={localePath(lang, 'artists', artist.id)}>
+              <span class="artist-photo">{artist.images[0] && <img src={artist.images[0].url} alt="" loading="lazy">}</span>
+              <span class="artist-name">{artist.name}</span>
+            </a>
+          </li>
+        ))}
+      </Carousel>
+    ) : <p>{t.noArtists}</p>}
+  </section>
+
+  {entries.map(({ mural, number }) => <MuralDialog lang={lang} mural={mural} number={number} />)}
 </Layout>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    height: 94svh;
+    min-height: 40rem;
+    overflow: hidden;
+    color: var(--color-on-photo);
+    /* Pure black, matching the video's background, so its edges never show. */
+    background: #000;
+  }
+  /* Sized to the video's own aspect so the mask fades its edges (the scan reaches them) into the black. */
+  .hero-video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 506 / 418;
+    object-fit: cover;
+    mask-image: radial-gradient(closest-side, #000 65%, transparent);
+    transition: opacity 1.2s ease;
+  }
+  .hero-video.is-done { opacity: 0; }
+  /* Narrower than the video (portrait screens): fit the width instead of cropping and enlarging it. */
+  @media (max-aspect-ratio: 506 / 418) {
+    .hero-video { width: 100%; height: auto; }
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-shade) 24%, transparent),
+      transparent 45%,
+      color-mix(in srgb, var(--color-shade) 65%, transparent)
+    );
+  }
+  .hero-wordmark {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 40%;
+    width: min(46rem, 82vw);
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+  .hero-wordmark img { width: 100%; height: auto; filter: brightness(0) invert(1); }
+  .hero-bottom {
+    position: absolute;
+    z-index: 2;
+    inset: auto var(--page-inset) var(--space-4);
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .hero-intro { width: 18rem; }
+  .hero-intro p { margin: var(--space-3) 0 0; }
+  .scroll-cue { display: flex; gap: var(--space-3); padding-bottom: var(--space-1); }
+  .scroll-cue span { font-size: var(--text-md); line-height: 1; }
+  .featured {
+    display: flex;
+    gap: var(--space-3);
+    width: 17.5rem;
+    padding: 0.625rem;
+    background: color-mix(in srgb, var(--color-shade) 45%, transparent);
+    transition: background-color 0.2s ease;
+  }
+  .featured:hover, .featured:focus-visible {
+    text-decoration: none;
+    background: color-mix(in srgb, var(--color-shade) 65%, transparent);
+  }
+  .featured img { width: 6rem; height: 5.25rem; object-fit: cover; flex-shrink: 0; }
+  .featured-copy { display: flex; flex-direction: column; justify-content: space-between; padding-block: 0.125rem; }
+
+  /* ---------- Sections ---------- */
+  .map-section, .collection, .artists-section { padding-top: var(--space-4); }
+  .map-section { padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-line); }
+  .collection-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .artists-section { margin-top: var(--space-5); }
+  .artists-section h2 { margin-block: var(--space-5) var(--space-4); }
+  .artist-card { display: block; }
+  .artist-card:hover { text-decoration: none; }
+  .artist-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--color-surface); }
+  .artist-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .artist-card:hover img { transform: scale(1.035); }
+  .artist-name { display: block; padding-top: var(--space-3); font-size: var(--text-sm); }
+
+  @media (max-width: 40rem) {
+    .hero { min-height: 41rem; }
+    .hero-wordmark { top: 36%; width: 88vw; }
+    .hero-bottom { flex-wrap: wrap; gap: var(--space-4); bottom: var(--space-4); }
+    .hero-intro { width: 15rem; }
+    .featured { display: none; }
+    .scroll-cue { width: 100%; justify-content: space-between; }
+    .collection-heading > span { display: none; }
+  }
+</style>
+
+<script>
+  // The header nav entries are anchors to this page's sections: mark the section crossing the middle of the viewport.
+  const targets = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-section]')].flatMap((link) => {
+    const target = document.getElementById(link.dataset.navSection!);
+    return target ? [{ link, target }] : [];
+  });
+  if (targets.length) {
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      for (const { link, target } of targets) {
+        if (visible.has(target)) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    for (const { target } of targets) observer.observe(target);
+  }
+
+  // The hero video plays once and then fades to black. With reduced motion it never plays: the hero stays black.
+  const video = document.querySelector<HTMLVideoElement>('.hero-video');
+  if (video) {
+    const done = () => video.classList.add('is-done');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.pause();
+      done();
+    } else {
+      video.addEventListener('ended', done, { once: true });
+      // If the browser blocks autoplay, don't leave a frozen first frame.
+      video.play()?.catch(done);
+    }
+  }
+</script>

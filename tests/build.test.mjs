@@ -35,7 +35,7 @@ function items(html, className) {
 
 const artist = (name, extra = {}) => JSON.stringify({ es: { name, ...extra.es }, ...(extra.en && { en: extra.en }) });
 const mural = (title, artists, extra = {}) => JSON.stringify({
-  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, artists, ...extra.es },
+  es: { title, year: 2020, location: { address: 'Calle 1', lat: 39.47, lng: -0.37 }, position: { x: 0.5, y: 0.5 }, artists, ...extra.es },
   ...(extra.en && { en: extra.en }),
 });
 
@@ -75,14 +75,27 @@ function build(root, contentDirectory) {
 
 const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'utf8');
 
-test('/ redirects to /es/ and admin assets are copied', async t => {
+/** Titles of the home collection: "NN" number followed by the mural title. */
+const collection = html => elements(elements(html, 'ul', 'murals')[0] ?? {}, 'h3').map(text);
+
+const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
+
+test('/ redirects to /es/ and the CMS is served at /admin/ with the bundled field type after it', async t => {
   const root = await fixture(t);
   build(root);
   assert.match(await page(root, ''), /url=\/es\//);
-  for (const file of ['index.html', 'config.yml']) {
-    assert.equal(await readFile(join(root, 'dist/admin', file), 'utf8'),
-      await readFile(join(root, 'public/admin', file), 'utf8'));
-  }
+  assert.equal(await readFile(join(root, 'dist/admin/config.yml'), 'utf8'),
+    await readFile(join(root, 'public/admin/config.yml'), 'utf8'));
+
+  const admin = await page(root, 'admin');
+  const sources = elements(admin, 'script').map(node => node.attrs.find(attr => attr.name === 'src')?.value);
+  assert.equal(sources.length, 2);
+  assert.match(sources[0], /^https:\/\/unpkg\.com\/@sveltia\/cms@/);
+  assert.match(sources[1], /^\/_astro\/.+\.js$/);
+  const bundle = await readFile(join(root, 'dist', sources[1]), 'utf8');
+  assert.match(bundle, /mural-placement/);
+  assert.ok(elements(admin, 'link').some(node =>
+    node.attrs.some(attr => attr.name === 'rel' && attr.value === 'stylesheet')), 'Leaflet CSS is linked');
 });
 
 test('build escapes names, resolves relations, derives artist murals, and skips unknown artists', async t => {
@@ -100,16 +113,16 @@ test('build escapes names, resolves relations, derives artist murals, and skips 
 
   const home = await page(root, 'es');
   assert.deepEqual(items(home, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
-  assert.deepEqual(items(home, 'murals'), ['Dos (2020)', 'Uno (2020)']);
-  assert.equal(elements(home, 'script').length, 0);
+  assert.deepEqual(collection(home), ['01Dos', '02Uno']);
   assert.deepEqual(elements(home, 'code').map(text), ['a'.repeat(40)]);
 
   assert.deepEqual(items(await page(root, 'es/murals/m1'), 'artists'), [hostile, 'Bea']);
-  assert.deepEqual(items(await page(root, 'en/artists/a2'), 'murals'), ['Dos (2020)', 'Uno (2020)']);
-  assert.deepEqual(items(await page(root, 'en/artists/a1'), 'murals'), ['Uno (2020)']);
+  // Artist pages show their murals in the same carousel as the home, keeping the collection numbers.
+  assert.deepEqual(collection(await page(root, 'en/artists/a2')), ['01Dos', '02Uno']);
+  assert.deepEqual(collection(await page(root, 'en/artists/a1')), ['02Uno']);
 });
 
-test('artist pages list own media plus only the mural media featuring them', async t => {
+test('artist pages list only their own media; mural media stays on the mural page', async t => {
   const root = await fixture(t);
   const url = name => `https://pub-x.r2.dev/${name}`;
   await content(join(root, 'content'), {
@@ -136,12 +149,11 @@ test('artist pages list own media plus only the mural media featuring them', asy
   const sources = (html, kind, tag) => elements(elements(html, 'section', kind)[0] ?? {}, tag)
     .map(node => node.attrs.find(attr => attr.name === 'src').value);
   const a = await page(root, 'es/artists/a');
-  assert.deepEqual(sources(a, 'images', 'img'), [url('a-own.jpg'), url('shared.jpg'), url('both.jpg')]);
-  assert.deepEqual(sources(a, 'audios', 'audio'), [url('a.mp3')]);
-  assert.deepEqual(sources(a, 'videos', 'video'), [url('a.mp4')]);
-  assert.deepEqual(elements(elements(a, 'section', 'images')[0], 'figcaption').map(text), ['M']);
-  assert.deepEqual(sources(await page(root, 'es/artists/b'), 'images', 'img'), [url('both.jpg'), url('only-b.jpg')]);
-  assert.deepEqual(sources(await page(root, 'es/artists/c'), 'images', 'img'), []);
+  assert.deepEqual(sources(a, 'images', 'img'), [url('a-own.jpg'), url('shared.jpg')]);
+  assert.deepEqual(sources(a, 'videos', 'video'), []);
+  // Audio is short, so it sits in the summary under the name instead of a section of its own.
+  assert.deepEqual(elements(a, 'section', 'audios'), []);
+  assert.deepEqual(elements(elements(a, 'div', 'artist-summary')[0], 'audio').map(node => attr(node, 'src')), [url('a.mp3')]);
   assert.deepEqual(sources(await page(root, 'es/murals/m'), 'images', 'img'),
     ['both.jpg', 'only-b.jpg', 'shared.jpg', 'not-credited.jpg'].map(url));
 });
@@ -161,7 +173,92 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(await bio('en/artists/a'), ['Hello']);
   assert.deepEqual(await bio('en/artists/b'), ['Solo español']);
   assert.deepEqual(elements(await page(root, 'en/murals/m'), 'p', 'description').map(text), ['Descripción']);
-  assert.deepEqual(elements(await page(root, 'en'), 'h2').map(text), ['Murals', 'Artists']);
+  assert.deepEqual(elements(await page(root, 'en'), 'p', 'dialog-description').map(text), ['Descripción']);
+  assert.deepEqual(elements(await page(root, 'es'), 'h2', 'display').map(text), ['Una isla.\nMuchas\nhistorias.', 'En los muros.', 'Quién pinta.']);
+});
+
+test('home map has a preview and a dialog per mural, and loads Leaflet only when the map is reached', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('<Ana>'), 'b.json': artist('Bea') },
+    murals: { 'm1.json': mural('Uno', ['a', 'b'], { es: { position: { x: 0.25, y: 0.75 } } }) },
+  });
+  build(root);
+
+  const home = await page(root, 'en');
+  assert.ok(elements(home, 'a').some(node => attr(node, 'href') === '/en/#map'));
+
+  const [preview, ...rest] = elements(elements(home, 'section').find(node => attr(node, 'id') === 'map'), 'article', 'map-preview');
+  assert.equal(rest.length, 0);
+  assert.deepEqual([attr(preview, 'data-x'), attr(preview, 'data-y'), attr(preview, 'data-number')], ['0.25', '0.75', '01']);
+  assert.equal(attr(preview, 'hidden'), undefined, 'no mural is selected: each card is popover content');
+  assert.deepEqual(elements(home, 'p', 'map-count').map(node => text(node).replace(/\s+/g, ' ').trim()), ['Showing 01 of 01 Murals']);
+
+  // Every trigger is a real link to the mural page, so it still works without JavaScript.
+  const triggers = elements(home, 'a').filter(node => attr(node, 'data-open-mural') === 'm1');
+  assert.ok(triggers.length >= 3);
+  for (const node of triggers) assert.equal(attr(node, 'href'), '/en/murals/m1/');
+
+  const [dialog, ...others] = elements(home, 'dialog', 'mural-dialog');
+  assert.equal(others.length, 0);
+  assert.equal(attr(dialog, 'id'), 'mural-m1');
+  assert.deepEqual(elements(dialog, 'a').map(node => [attr(node, 'href'), text(node)]), [
+    ['/en/artists/a/', '<Ana>'],
+    ['/en/artists/b/', 'Bea'],
+    ['/en/murals/m1/', 'View full page ↗'],
+    ['https://www.google.com/maps/search/?api=1&query=39.47,-0.37', 'View on Google Maps ↗'],
+  ]);
+  assert.match(text(dialog), /2020/);
+
+  // The page's entry scripts stay small; Leaflet sits in a chunk one of them imports on demand.
+  const sources = elements(home, 'script').map(node => attr(node, 'src')).filter(Boolean);
+  assert.ok(sources.length >= 1);
+  const asset = name => readFile(join(root, 'dist/_astro', name), 'utf8');
+  const entries = await Promise.all(sources.map(source => readFile(join(root, 'dist', source), 'utf8')));
+  for (const entry of entries) assert.ok(!entry.includes('leaflet-container'), 'Leaflet is not in an entry script');
+  const lazy = entries.flatMap(entry => [...entry.matchAll(/import\(["'`]\.\/([\w.-]+\.js)["'`]\)/g)].map(match => match[1]));
+  assert.equal(lazy.length, 1);
+  const mapChunk = await asset(lazy[0]);
+  assert.ok(mapChunk.includes('data-map-canvas'));
+  const leaflet = await Promise.all([...mapChunk.matchAll(/from["'`]\.\/([\w.-]+\.js)["'`]/g)].map(match => asset(match[1])));
+  assert.ok(leaflet.some(code => code.includes('leaflet-container')), 'the lazy chunk brings Leaflet');
+
+  // Detail pages never load Leaflet; mural pages ship no JavaScript at all (artist pages need it for their carousel).
+  assert.equal(elements(await page(root, 'en/murals/m1'), 'script').length, 0);
+  for (const path of ['en/murals/m1', 'en/artists/a']) {
+    const html = await page(root, path);
+    for (const node of elements(html, 'script').filter(node => attr(node, 'src'))) {
+      assert.ok(!(await readFile(join(root, 'dist', attr(node, 'src')), 'utf8')).match(/leaflet-container|import\(/), path);
+    }
+    for (const node of elements(html, 'link').filter(node => attr(node, 'rel') === 'stylesheet')) {
+      assert.ok(!(await readFile(join(root, 'dist', attr(node, 'href')), 'utf8')).includes('.leaflet-'), path);
+    }
+  }
+});
+
+test('home map offers year and artist filters, hidden until the map loads', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('Zoe'), 'b.json': artist('Ana') },
+    murals: {
+      'm1.json': mural('Uno', ['a', 'b'], { es: { year: 2019 } }),
+      'm2.json': mural('Dos', ['a'], { es: { year: 2023 } }),
+      'm3.json': mural('Tres', ['b'], { es: { year: 2019 } }),
+    },
+  });
+  build(root);
+
+  const home = await page(root, 'en');
+  const [form] = elements(home, 'form', 'map-filters');
+  assert.ok(form);
+  assert.notEqual(attr(form, 'hidden'), undefined, 'filters need JavaScript');
+  const options = name => elements(elements(form, 'select').find(node => attr(node, 'name') === name), 'option')
+    .map(node => [attr(node, 'value'), text(node)]);
+  assert.deepEqual(options('year'), [['', 'All'], ['2023', '2023'], ['2019', '2019']]);
+  assert.deepEqual(options('artist'), [['', 'All'], ['b', 'Ana'], ['a', 'Zoe']]);
+
+  const previews = elements(home, 'article', 'map-preview').map(node => [attr(node, 'data-year'), attr(node, 'data-artists')]);
+  assert.deepEqual(previews.sort(), [['2019', 'a b'], ['2019', 'b'], ['2023', 'a']]);
 });
 
 test('build supports missing and empty collection directories', async t => {
@@ -217,6 +314,8 @@ test('build rejects invalid murals', async t => {
   const external = await temporaryDirectory(t);
   await content(external, { artists: { 'a.json': artist('A') }, murals: { 'm.json': mural('M', ['a']) } });
   build(root, external);
+  await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es: { position: { x: 0, y: 1 } } }));
+  build(root, external);
 
   const location = { address: 'Calle 1', lat: 0, lng: 0 };
   for (const es of [
@@ -231,6 +330,12 @@ test('build rejects invalid murals', async t => {
     { images: [{ url: 'https://example.com/i.jpg', featured_artists: [] }] },
     { images: [{ url: 'https://example.com/i.jpg' }] },
     { images: ['https://example.com/i.jpg'] },
+    { position: undefined },
+    { position: null },
+    { position: { x: 1.1, y: 0 } },
+    { position: { x: 0.5, y: -0.1 } },
+    { position: { x: 0.5 } },
+    { position: { x: '0.5', y: 0.5 } },
   ]) {
     await writeFile(join(external, 'murals/m.json'), mural('M', ['a'], { es }));
     assert.throws(() => build(root, external), undefined, JSON.stringify(es));

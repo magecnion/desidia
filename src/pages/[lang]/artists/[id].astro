@@ -1,9 +1,12 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import MediaSections from '../../../components/MediaSections.astro';
+import MuralCollection from '../../../components/MuralCollection.astro';
+import MuralDialog from '../../../components/MuralDialog.astro';
 import { loadCatalog } from '../../../catalog';
 import type { Artist } from '../../../artist/domain';
 import { localePath, localize, locales, ui, type Locale } from '../../../i18n';
+import { muralNumber } from '../../../mural/domain';
 
 export async function getStaticPaths() {
   const { artists } = await loadCatalog();
@@ -14,25 +17,65 @@ const lang = Astro.params.lang as Locale;
 const { artist } = Astro.props as { artist: Artist };
 const t = ui[lang];
 const bio = localize(artist.bio, lang);
+// The artist's murals, in collection order and keeping their collection number.
+const { murals } = await loadCatalog();
+const painted = new Set(artist.murals.map((mural) => mural.id));
+const entries = murals.flatMap((mural, index) => (painted.has(mural.id) ? [{ mural, number: muralNumber(index) }] : []));
+// Summary line: "3 murales · 2024–2026".
+const years = artist.murals.map((mural) => mural.year);
+const [first, last] = [Math.min(...years), Math.max(...years)];
+const summary = entries.length > 0 && [
+  `${entries.length} ${entries.length === 1 ? t.muralOne : t.muralMany}`,
+  first === last ? first : `${first}–${last}`,
+].join(' · ');
+// Only the artist's own media: media from its murals lives on each mural's page.
+const own = <T extends { mural?: unknown }>(items: T[]) => items.filter((item) => !item.mural);
+const audios = own(artist.audios);
+// Audio is short, so it sits in the summary under the name; images and videos follow the header.
+const media = { images: own(artist.images), audios: [], videos: own(artist.videos) };
+const hasSummary = summary || artist.links.length > 0 || audios.length > 0;
 ---
-<Layout lang={lang} title={artist.name} segments={['artists', artist.id]}>
-  <h1>{artist.name}</h1>
-  {bio && <p class="bio">{bio}</p>}
-  <MediaSections lang={lang} media={artist} />
-  {artist.links.length > 0 && (
-    <section>
-      <h2>{t.links}</h2>
-      <ul class="links">
-        {artist.links.map((link) => <li><a href={link.url} rel="noopener">{link.platform}</a></li>)}
-      </ul>
-    </section>
-  )}
-  <h2>{t.murals}</h2>
-  {artist.murals.length ? (
-    <ul class="murals">
-      {artist.murals.map((mural) => (
-        <li><a href={localePath(lang, 'murals', mural.id)}>{mural.title}</a> ({mural.year})</li>
-      ))}
-    </ul>
-  ) : <p>{t.noMurals}</p>}
+<Layout lang={lang} title={artist.name} segments={['artists', artist.id]} current="artists">
+  <div class="topline page-topline"><a href={`${localePath(lang)}#artists`}>← {t.backToCollection}</a></div>
+  <div class="artist-intro">
+    <div class="artist-heading">
+      <h1>{artist.name}</h1>
+      {hasSummary && (
+        <div class="artist-summary">
+          {summary && <p class="summary">{summary}</p>}
+          {artist.links.length > 0 && (
+            <ul class="links" aria-label={t.links}>
+              {artist.links.map((link) => <li><a href={link.url} rel="noopener">{link.platform} ↗</a></li>)}
+            </ul>
+          )}
+          {audios.map(({ url }) => <audio controls preload="none" src={url}></audio>)}
+        </div>
+      )}
+    </div>
+    {bio && <p class="bio justify">{bio}</p>}
+  </div>
+  <MediaSections lang={lang} media={media} />
+  <section class="artist-murals" aria-labelledby="artist-murals-title">
+    <h2 id="artist-murals-title">{t.murals}</h2>
+    <MuralCollection lang={lang} entries={entries} id="artist-murals-carousel" />
+  </section>
+  {entries.map(({ mural, number }) => <MuralDialog lang={lang} mural={mural} number={number} />)}
 </Layout>
+
+<style>
+  .artist-intro {
+    display: grid;
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
+    margin-block: var(--space-5);
+  }
+  .artist-heading h1 { margin: 0 0 var(--space-3); }
+  .artist-summary { display: grid; gap: var(--space-2); }
+  .summary { margin: 0; }
+  .links { display: grid; gap: var(--space-2); margin: 0; padding: 0; }
+  audio { width: 100%; max-width: 24rem; margin-top: var(--space-2); }
+  .bio { margin: 0; }
+  @media (min-width: 48rem) {
+    .artist-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+</style>

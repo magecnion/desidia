@@ -1,0 +1,298 @@
+/* Self-hosted fonts (latin subset covers Spanish and English). */
+@import "@fontsource/space-mono/latin-400.css";
+@import "@fontsource/space-mono/latin-700.css";
+@import "@fontsource/inter-tight/latin-700.css";
+@import "@fontsource/inter-tight/latin-800.css";
+
+/* ---------- Design tokens ---------- */
+:root {
+  --color-bg: #fff;
+  --color-ink: #111;
+  --color-muted: #8a8a8a;
+  --color-line: #d6d6d6;
+  --color-surface: #e6e6e6;
+  --color-accent: #e0352b;
+  /* Text and shading over photos (hero, featured card). */
+  --color-on-photo: #fcfcfa;
+  --color-shade: #141413;
+
+  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-display: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-md: 1rem;
+  --text-display: clamp(2.5rem, 6vw, 4.5rem);
+
+  --tracking-ui: 0.06em;
+  --leading-ui: 1.35;
+  --leading-display: 0.95;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 2rem;
+  --space-5: 4rem;
+  --space-6: 8rem;
+
+  /* The fixed viewport frame sits at --frame-inset; content keeps a gap inside it. */
+  --frame-inset: clamp(0.75rem, 2vw, 1.75rem);
+  --page-inset: calc(var(--frame-inset) + var(--space-3));
+  --corner-size: 10px;
+  --corner-weight: 1px;
+  --hairline: 1px solid var(--color-ink);
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+  letter-spacing: var(--tracking-ui);
+  text-transform: uppercase;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  flex: 1;
+}
+/* Full-bleed sections (the hero) sit outside `main`; everything else keeps the page inset. */
+body > header,
+body > main,
+body > footer {
+  width: 100%;
+  padding-inline: var(--page-inset);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-photo);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: -0.01em;
+  text-align: justify;
+  text-align-last: left;
+  margin-block: var(--space-5) var(--space-5);
+}
+
+/* Section headings read as ■ labels. */
+h2 {
+  font-size: var(--text-sm);
+  margin-block: var(--space-5) var(--space-3);
+}
+h2::before,
+.label::before {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.6em;
+  background: currentColor;
+  vertical-align: 0.08em;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+audio {
+  width: 100%;
+}
+code {
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+small {
+  font-size: var(--text-xs);
+}
+
+/* ---------- Utilities ---------- */
+
+/* L-shaped corner marks: ::before draws the top pair, ::after the bottom pair. */
+.frame {
+  position: relative;
+}
+.frame::before,
+.frame::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: var(--corner-size);
+  pointer-events: none;
+  --c: var(--color-ink);
+  --s: var(--corner-size);
+  --w: var(--corner-weight);
+}
+.frame::before {
+  top: 0;
+  background:
+    linear-gradient(var(--c) 0 0) left top / var(--s) var(--w),
+    linear-gradient(var(--c) 0 0) left top / var(--w) var(--s),
+    linear-gradient(var(--c) 0 0) right top / var(--s) var(--w),
+    linear-gradient(var(--c) 0 0) right top / var(--w) var(--s);
+  background-repeat: no-repeat;
+}
+.frame::after {
+  bottom: 0;
+  background:
+    linear-gradient(var(--c) 0 0) left bottom / var(--s) var(--w),
+    linear-gradient(var(--c) 0 0) left bottom / var(--w) var(--s),
+    linear-gradient(var(--c) 0 0) right bottom / var(--s) var(--w),
+    linear-gradient(var(--c) 0 0) right bottom / var(--w) var(--s);
+  background-repeat: no-repeat;
+}
+
+.justify {
+  text-align: justify;
+  text-align-last: left;
+  hyphens: auto;
+  max-width: 40rem;
+}
+
+.bracket::before {
+  content: "[";
+}
+.bracket::after {
+  content: "]";
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* ---------- Plain index lists ---------- */
+.index {
+  columns: 14rem auto;
+  column-gap: var(--space-4);
+}
+.index li {
+  break-inside: avoid;
+  padding-block: var(--space-1);
+}
+
+/* ---------- Section furniture ---------- */
+
+/* Small label row above each section: ■ name on the left, a note on the right. */
+.topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+/* Big bold section headings ("AN ISLAND. MANY STORIES."); `\n` in the text breaks lines. */
+h2.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: -0.01em;
+  white-space: pre-line;
+  margin: 0;
+}
+h2.display::before {
+  content: none;
+}
+
+/* Square icon buttons and links (+, ↗, ×). */
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-button:hover,
+.icon-button:focus-visible {
+  background: var(--color-surface);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* An open mural dialog locks the page behind it. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Detail pages: label row with the way back to the collection. */
+.page-topline {
+  padding-top: var(--space-3);
+}

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="island-map" viewBox="0 0 590 660" width="590" height="660" role="img" aria-label="Lanzarote">
+  <!-- Desidia visitor map of Lanzarote (from the Lovable prototype). Transparent sea: the page background shows through. -->
+  <!-- Inlined by the map (src/map/base-layer.ts), so every rule is scoped to .island-map to stay out of the page.
+       Detail layers: .lod-1 and .lod-2 are hidden here and revealed by the map as you zoom in (src/map/map.css).
+       Draw each layer for its zoom: lod-1 is seen at 2x, lod-2 at 4x, so their text and strokes are smaller. -->
+  <style>
+    .island-map .land { fill: #ecebe8; stroke: #a8a8a4; stroke-width: 1.3; }
+    .island-map .contour { fill: none; stroke: #cbcac8; stroke-width: 0.8; }
+    .island-map .road { fill: none; stroke: #a8a8a4; stroke-width: 1; stroke-dasharray: 3 3; }
+    .island-map .label { fill: #676662; font: 9px "Space Mono", ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+    .island-map .lod-1, .island-map .lod-2 { display: none; }
+    .island-map .lod-1 .road { stroke-width: 0.5; stroke-dasharray: 1.5 1.5; }
+    .island-map .lod-1 .label { font-size: 5px; }
+    .island-map .lod-2 .contour { stroke-width: 0.3; }
+    .island-map .lod-2 .label { font-size: 3px; text-transform: none; }
+    .island-map .place { fill: #676662; }
+  </style>
+  <defs><clipPath id="island-clip"><path d="M369 58 L387 76 379 101 388 115 374 138 379 157 361 185 363 209 346 226 346 252 329 272 337 301 319 322 330 350 351 375 358 399 348 430 335 444 331 469 308 484 294 508 276 515 256 536 234 539 211 568 185 574 160 602 132 603 113 587 123 563 116 544 131 521 143 504 153 478 173 465 178 438 200 421 205 397 224 381 230 356 250 337 251 312 269 294 275 272 291 252 294 223 313 203 313 181 332 159 335 135 351 114 351 89 Z"/></clipPath></defs>
+  <path class="land" d="M369 58 L387 76 379 101 388 115 374 138 379 157 361 185 363 209 346 226 346 252 329 272 337 301 319 322 330 350 351 375 358 399 348 430 335 444 331 469 308 484 294 508 276 515 256 536 234 539 211 568 185 574 160 602 132 603 113 587 123 563 116 544 131 521 143 504 153 478 173 465 178 438 200 421 205 397 224 381 230 356 250 337 251 312 269 294 275 272 291 252 294 223 313 203 313 181 332 159 335 135 351 114 351 89 Z"/>
+  <g clip-path="url(#island-clip)" class="contour">
+    <path d="M80 100 C190 50, 210 180, 400 80"/>
+    <path d="M80 130 C190 80, 210 205, 400 110"/>
+    <path d="M80 160 C190 110, 210 230, 400 140"/>
+    <path d="M80 190 C190 140, 210 255, 400 170"/>
+    <path d="M80 220 C190 170, 210 280, 400 200"/>
+    <path d="M80 250 C190 200, 210 305, 400 230"/>
+    <path d="M80 280 C190 230, 210 330, 400 260"/>
+    <path d="M80 310 C190 260, 210 355, 400 290"/>
+    <path d="M80 340 C190 290, 210 380, 400 320"/>
+    <path d="M80 370 C190 320, 210 405, 400 350"/>
+    <path d="M80 400 C190 350, 210 430, 400 380"/>
+    <path d="M80 430 C190 380, 210 455, 400 410"/>
+    <path d="M80 460 C190 410, 210 480, 400 440"/>
+    <path d="M80 490 C190 440, 210 505, 400 470"/>
+    <path d="M80 520 C190 470, 210 530, 400 500"/>
+    <path d="M80 550 C190 500, 210 555, 400 530"/>
+    <path d="M80 580 C190 530, 210 580, 400 560"/>
+    <ellipse cx="250" cy="390" rx="47" ry="30" transform="rotate(-25 250 390)"/>
+    <ellipse cx="250" cy="390" rx="34" ry="21" transform="rotate(-25 250 390)"/>
+    <ellipse cx="250" cy="390" rx="20" ry="12" transform="rotate(-25 250 390)"/>
+    <ellipse cx="176" cy="497" rx="29" ry="17" transform="rotate(-25 176 497)"/>
+    <ellipse cx="176" cy="497" rx="17" ry="9" transform="rotate(-25 176 497)"/>
+    <path class="road" d="M369 102 Q310 202 321 246 T287 343 Q285 398 331 467 M287 343 Q203 394 165 510 L131 581"/>
+  </g>
+  <path class="land" d="M346 20 361 18 365 32 354 48 340 51 333 39 Z"/>
+  <text class="label" x="383" y="36">La Graciosa</text>
+  <text class="label" x="388" y="203">Haría</text>
+  <text class="label" x="306" y="350">Teguise</text>
+  <text class="label" x="355" y="485">Arrecife</text>
+  <text class="label" x="82" y="404" transform="rotate(-58 82 404)">Océano Atlántico</text>
+  <text class="label" x="123" y="634">Lanzarote / Islas Canarias</text>
+  <!-- Detail layer 1 (2x): secondary roads and more towns. -->
+  <g class="lod-1">
+    <g clip-path="url(#island-clip)">
+      <path class="road" d="M287 343 Q262 300 295 262 M321 246 Q352 190 368 150 M331 467 Q300 448 285 430 M287 343 Q262 355 242 362 M165 510 Q205 520 245 525"/>
+    </g>
+    <g class="place">
+      <circle cx="372" cy="72" r="1.2"/><circle cx="295" cy="262" r="1.2"/><circle cx="242" cy="362" r="1.2"/>
+      <circle cx="285" cy="430" r="1.2"/><circle cx="325" cy="455" r="1.2"/><circle cx="235" cy="500" r="1.2"/>
+      <circle cx="245" cy="525" r="1.2"/><circle cx="180" cy="525" r="1.2"/><circle cx="140" cy="585" r="1.2"/>
+    </g>
+    <text class="label" x="376" y="74">Órzola</text>
+    <text class="label" x="299" y="264">Famara</text>
+    <text class="label" x="246" y="364">Tinajo</text>
+    <text class="label" x="289" y="432">San Bartolomé</text>
+    <text class="label" x="329" y="457">Costa Teguise</text>
+    <text class="label" x="239" y="502">Tías</text>
+    <text class="label" x="249" y="527">Puerto del Carmen</text>
+    <text class="label" x="184" y="527">Yaiza</text>
+    <text class="label" x="144" y="587">Playa Blanca</text>
+  </g>
+  <!-- Detail layer 2 (4x): fine contours and points of interest. -->
+  <g class="lod-2">
+    <g clip-path="url(#island-clip)" class="contour">
+      <ellipse cx="250" cy="390" rx="40" ry="25" transform="rotate(-25 250 390)"/>
+      <ellipse cx="250" cy="390" rx="27" ry="16" transform="rotate(-25 250 390)"/>
+      <ellipse cx="176" cy="497" rx="23" ry="13" transform="rotate(-25 176 497)"/>
+    </g>
+    <g class="place">
+      <circle cx="358" cy="97" r="0.6"/><circle cx="368" cy="150" r="0.6"/><circle cx="250" cy="390" r="0.6"/>
+      <circle cx="165" cy="598" r="0.6"/><circle cx="302" cy="355" r="0.6"/>
+    </g>
+    <text class="label" x="360" y="98">Mirador del Río</text>
+    <text class="label" x="370" y="151">Jameos del Agua</text>
+    <text class="label" x="252" y="391">Parque Nacional de Timanfaya</text>
+    <text class="label" x="167" y="599">Playas de Papagayo</text>
+    <text class="label" x="304" y="356">Castillo de Santa Bárbara</text>
+  </g>
+</svg>

@@ -15,9 +15,10 @@ const { mural } = Astro.props as { mural: Mural };
 const t = ui[lang];
 const description = localize(mural.description, lang);
 ---
-<Layout lang={lang} title={mural.title} segments={['murals', mural.id]}>
+<Layout lang={lang} title={mural.title} segments={['murals', mural.id]} current="murals">
+  <div class="topline page-topline"><span class="label">{t.collectionLabel}</span><a href={`${localePath(lang)}#murals`}>← {t.backToCollection}</a></div>
   <h1>{mural.title}</h1>
-  <dl>
+  <dl class="details">
     <dt>{t.year}</dt>
     <dd>{mural.year}</dd>
     <dt>{t.location}</dt>
@@ -29,6 +30,17 @@ const description = localize(mural.description, lang);
       </ul>
     </dd>
   </dl>
-  {description && <p class="description">{description}</p>}
+  {description && <p class="description justify">{description}</p>}
   <MediaSections lang={lang} media={mural} />
 </Layout>
+
+<style>
+  .details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-5);
+    margin: 0 0 var(--space-5);
+  }
+  .details dt { color: var(--color-muted); }
+  .details dd { margin: 0; }
+</style>
