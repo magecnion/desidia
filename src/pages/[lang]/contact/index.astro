@@ -1,5 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import Socials from '../../../components/Socials.astro';
+import { loadSite } from '../../../catalog';
 import { locales, ui, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
@@ -8,7 +10,25 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const t = ui[lang];
+// Privacy: the contact page never lists phone numbers, only the email and the socials.
+const { association, email, socials } = await loadSite();
 ---
 <Layout lang={lang} title={`${t.contact} · Desidia`} segments={['contact']} current="contact">
   <h1>{t.contact}</h1>
+  <dl class="contact-details">
+    <div><dt class="label">{association.name}</dt><dd>{t.cif} {association.cif}</dd></div>
+    <div><dt class="label">{t.email}</dt><dd><a class="contact-email" href={`mailto:${email}`}>{email}</a></dd></div>
+  </dl>
+  {socials.length > 0 && (
+    <section aria-labelledby="socials-title">
+      <h2 id="socials-title">{t.socials}</h2>
+      <Socials lang={lang} socials={socials} />
+    </section>
+  )}
 </Layout>
+
+<style>
+  .contact-details { display: grid; gap: var(--space-4); margin: 0; }
+  .contact-details dd { margin: var(--space-2) 0 0; }
+  .contact-email { text-transform: none; }
+</style>

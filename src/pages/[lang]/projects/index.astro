@@ -1,6 +1,9 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import { locales, ui, type Locale } from '../../../i18n';
+import Carousel from '../../../components/Carousel.astro';
+import { loadProjects, loadSite } from '../../../catalog';
+import { localize, locales, ui, type Locale } from '../../../i18n';
+import { paragraphs } from '../../../text';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
@@ -8,7 +11,59 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const t = ui[lang];
+const [site, projects] = await Promise.all([loadSite(), loadProjects()]);
+const cards = projects.map((project) => ({
+  id: project.id,
+  title: localize(project.title, lang) ?? '',
+  credits: localize(project.credits, lang),
+  description: paragraphs(localize(project.description, lang)),
+  year: project.year,
+  place: project.place,
+  images: project.images,
+}));
 ---
 <Layout lang={lang} title={`${t.projects} · Desidia`} segments={['projects']} current="projects">
   <h1>{t.projects}</h1>
+  {paragraphs(localize(site.projects_description, lang)).map((paragraph) => <p class="intro justify">{paragraph}</p>)}
+
+  <ul class="project-cards">
+    {cards.map((card) => (
+      <li>
+        {/* The card's id is the Home slide's anchor: /projects/#<id>. */}
+        <article id={card.id} class="project-card" aria-labelledby={`${card.id}-title`}>
+          {card.images.length > 1 ? (
+            <Carousel lang={lang} label={`${t.images}: ${card.title}`} class="project-images" perView={[1, 1, 1]}>
+              {card.images.map((src, index) => (
+                <li><img src={src} alt={`${card.title} (${index + 1} / ${card.images.length})`} loading="lazy"></li>
+              ))}
+            </Carousel>
+          ) : (
+            <div class="project-images"><img src={card.images[0]} alt={card.title} loading="lazy"></div>
+          )}
+          <h2 id={`${card.id}-title`} class="project-title">{card.title}</h2>
+          <p class="project-meta muted"><span>{card.year}</span> · <span>{card.place}</span></p>
+          {card.credits && <p class="project-credits"><span class="muted">{t.credits}:</span> {card.credits}</p>}
+          <div class="project-description">{card.description.map((paragraph) => <p>{paragraph}</p>)}</div>
+        </article>
+      </li>
+    ))}
+  </ul>
 </Layout>
+
+<style>
+  .intro { text-transform: none; font-size: var(--text-md); letter-spacing: 0; line-height: 1.5; }
+  .project-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-5) var(--space-4);
+    margin-top: var(--space-5);
+  }
+  .project-card { scroll-margin-top: var(--space-4); }
+  .project-card:target .project-title { color: var(--color-accent); }
+  .project-images img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-surface); }
+  .project-title { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-sm); }
+  .project-title::before { content: none; }
+  .project-meta, .project-credits { margin-bottom: var(--space-2); font-size: var(--text-xs); }
+  .project-credits { text-transform: none; }
+  .project-description p { text-transform: none; }
+</style>

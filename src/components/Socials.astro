@@ -1,0 +1,25 @@
+---
+import { ui, type Locale } from '../i18n';
+import type { Site } from '../collective/domain';
+
+interface Props {
+  lang: Locale;
+  socials: Site['socials'];
+  class?: string;
+}
+
+const { lang, socials, class: className } = Astro.props;
+const t = ui[lang];
+---
+{/* External profiles open in a new tab, announced in the accessible name. */}
+{socials.length > 0 && (
+  <ul class:list={['socials', className]} aria-label={t.socials}>
+    {socials.map(({ platform, url }) => (
+      <li class="label"><a href={url} target="_blank" rel="noopener" aria-label={`${platform} (${t.newTab})`}>{platform} <span aria-hidden="true">↗</span></a></li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .socials { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+</style>

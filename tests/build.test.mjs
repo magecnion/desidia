@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFile, cp, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { parse } from 'parse5';
 
@@ -56,6 +57,10 @@ const siteJson = ({ es = {}, en } = {}) => JSON.stringify({
 });
 
 const edition = (year, es = {}, en) => JSON.stringify({ es: { year, ...es }, ...(en && { en }) });
+const project = (title, extra = {}) => JSON.stringify({
+  es: { title, year: 2025, place: 'Lanzarote', images: [`https://pub-x.r2.dev/${title}.jpg`], description: `Sobre ${title}`, ...extra.es },
+  ...(extra.en && { en: extra.en }),
+});
 
 async function temporaryDirectory(t) {
   const root = await mkdtemp(join(tmpdir(), 'desidia-build-'));
@@ -78,10 +83,10 @@ async function fixture(t) {
   return root;
 }
 
-async function content(directory, { artists = {}, murals = {}, editions = {}, site = siteJson() }) {
+async function content(directory, { artists = {}, murals = {}, editions = {}, projects = {}, site = siteJson() }) {
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'site.json'), site);
-  for (const [folder, files] of [['artists', artists], ['murals', murals], ['editions', editions]]) {
+  for (const [folder, files] of [['artists', artists], ['murals', murals], ['editions', editions], ['projects', projects]]) {
     await mkdir(join(directory, folder), { recursive: true });
     for (const [file, body] of Object.entries(files)) await writeFile(join(directory, folder, file), body);
   }
@@ -638,4 +643,177 @@ test('a mural with an LSE video shows it, labelled, on its page and in its dialo
   assert.deepEqual(elements(inDialog, 'video').map(node => [attr(node, 'src'), attr(node, 'aria-label'), attr(node, 'preload')]),
     [[lse, 'Video in Spanish Sign Language (LSE): Uno', 'none']]);
   assert.deepEqual(elements(dialog('m2'), 'section', 'dialog-lse'), []);
+});
+
+test('home carousel shows the festival, then the open call, then the projects by order, each with its link', async t => {
+  const root = await fixture(t);
+  const pdf = 'https://pub-x.r2.dev/bases.pdf';
+  const call = extra => ({ title: 'Convocatoria 2026', image: 'https://pub-x.r2.dev/call.jpg', ...extra });
+  const site = callFields => siteJson({
+    es: { festival_image: 'https://pub-x.r2.dev/festival.jpg', festival_description: 'El festival', bio_short: 'Bio corta', call: call(callFields) },
+    en: { bio_short: '', call: { title: 'Open call 2026' } },
+  });
+  await content(join(root, 'content'), {
+    projects: {
+      'p1.json': project('Segundo', { es: { order: 2 } }),
+      'p2.json': project('Primero', { es: { order: 1 }, en: { title: 'First' } }),
+      'p3.json': project('Sin orden', { es: { year: 2020 } }),
+    },
+    site: site({ active: true, file: pdf, url: 'https://example.com/call' }),
+  });
+  build(root);
+
+  const slides = html => elements(html, 'li', 'slide').map(node => {
+    const [link] = elements(node, 'a', 'slide-link');
+    const [img] = elements(node, 'img');
+    return { kind: attr(node, 'data-slide'), title: text(elements(node, 'h2')[0]), href: attr(link, 'href'),
+      target: attr(link, 'target'), rel: attr(link, 'rel'), download: attr(link, 'download'), alt: attr(img, 'alt') };
+  });
+  const home = await page(root, 'en');
+  assert.deepEqual(slides(home).map(({ kind, title, href }) => [kind, title, href]), [
+    ['festival', 'Desidia Festival', '/en/festival/'],
+    ['call', 'Open call 2026', pdf],
+    ['project', 'First', '/en/projects/#p2'],
+    ['project', 'Segundo', '/en/projects/#p1'],
+    ['project', 'Sin orden', '/en/projects/#p3'],
+  ]);
+  for (const slide of slides(home)) assert.ok(slide.alt, `${slide.title} image has alt text`);
+  const [pdfSlide] = slides(home).filter(({ kind }) => kind === 'call');
+  assert.deepEqual([pdfSlide.download, pdfSlide.target], ['', undefined], 'the PDF downloads in place');
+
+  // The carousel is labelled and its controls are buttons with a name.
+  const [carousel] = elements(home, 'div', 'carousel');
+  assert.equal(attr(carousel, 'aria-label'), 'Featured');
+  assert.deepEqual(elements(carousel, 'button').map(text).map(label => label.replace(/[‹›]/g, '').trim()), ['Prev', 'Next']);
+
+  // Home blocks: the short bio (falling back to Spanish), the definition and the contact.
+  assert.deepEqual(elements(home, 'p', 'bio-text').map(text), ['Bio corta']);
+  assert.match(text(elements(home, 'p', 'definition')[0]).replace(/\s+/g, ' '), /Desidia\. From Latin desidia\. n\. Neglect, lack of care\./);
+  assert.match(text(elements(await page(root, 'es'), 'p', 'definition')[0]).replace(/\s+/g, ' '), /Desidia\. Del lat\. desidia\. f\. Negligencia, falta de cuidado\./);
+  const [contact] = elements(home, 'section', 'home-contact');
+  assert.deepEqual(elements(contact, 'a').map(node => attr(node, 'href')).at(-1), '/en/contact/');
+  assert.equal(elements(contact, 'a').length, 5, 'the four socials and the contact page');
+
+  await writeFile(join(root, 'content/site.json'), site({ active: true, url: 'https://example.com/call' }));
+  build(root);
+  const [urlSlide] = slides(await page(root, 'es')).filter(({ kind }) => kind === 'call');
+  assert.deepEqual([urlSlide.href, urlSlide.target, urlSlide.rel, urlSlide.download], ['https://example.com/call', '_blank', 'noopener', undefined]);
+
+  await writeFile(join(root, 'content/site.json'), site({ active: false, file: pdf }));
+  build(root);
+  assert.deepEqual(slides(await page(root, 'es')).map(({ kind }) => kind), ['festival', 'project', 'project', 'project']);
+});
+
+test('projects page has one card per project, in order, with an anchor, its images and no empty credits', async t => {
+  const root = await fixture(t);
+  const images = ['https://pub-x.r2.dev/a.jpg', 'https://pub-x.r2.dev/b.jpg'];
+  await content(join(root, 'content'), {
+    projects: {
+      'p1.json': project('Taller', { es: { order: 2, place: 'El Hierro', credits: 'Cabildo' }, en: { title: 'Workshop', credits: '' } }),
+      'p2.json': project('Mural', { es: { order: 1, year: 2020, images, description: 'Uno\n\nDos' } }),
+    },
+    site: siteJson({ es: { projects_description: 'Desarrollamos proyectos.' } }),
+  });
+  build(root);
+
+  const html = await page(root, 'en/projects');
+  assert.deepEqual(elements(html, 'p', 'intro').map(text), ['Desarrollamos proyectos.']);
+  const cards = elements(html, 'article', 'project-card');
+  assert.deepEqual(cards.map(node => attr(node, 'id')), ['p2', 'p1']);
+  const [mural, workshop] = cards;
+  assert.deepEqual(elements(mural, 'h2').map(text), ['Mural']);
+  assert.deepEqual(elements(workshop, 'h2').map(text), ['Workshop']);
+  assert.match(text(elements(workshop, 'p', 'project-meta')[0]), /2025 · El Hierro/);
+  // Credits fall back to Spanish; a project without credits has no credits line.
+  assert.match(text(elements(workshop, 'p', 'project-credits')[0]), /Credits:\s+Cabildo/);
+  assert.deepEqual(elements(mural, 'p', 'project-credits'), []);
+  assert.deepEqual(elements(elements(mural, 'div', 'project-description')[0], 'p').map(text), ['Uno', 'Dos']);
+  // Several images go in a mini carousel; a single one does not.
+  assert.equal(elements(mural, 'div', 'carousel').length, 1);
+  assert.deepEqual(elements(mural, 'img').map(node => attr(node, 'src')), images);
+  assert.equal(elements(workshop, 'div', 'carousel').length, 0);
+  for (const node of elements(html, 'article').flatMap(card => elements(card, 'img'))) assert.ok(attr(node, 'alt'));
+});
+
+test('about page shows the long bio, the permanent team and the goals from site', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    site: siteJson({
+      es: {
+        bio_long: 'Uno.\n\nDos.\n\nTres.\n\nCuatro.',
+        objectives: 'Objetivos del colectivo.',
+        team: [
+          { name: 'Ana', role: 'Coordinación', photo: 'https://pub-x.r2.dev/ana.jpg' },
+          { name: 'Bea', role: 'Producción', photo: 'https://pub-x.r2.dev/bea.jpg' },
+        ],
+      },
+      en: { team: [{ role: 'Coordination' }, { role: '' }] },
+    }),
+  });
+  build(root);
+
+  const html = await page(root, 'en/about');
+  assert.deepEqual(elements(elements(html, 'div', 'about-bio')[0], 'p').map(text), ['Uno.', 'Dos.', 'Tres.', 'Cuatro.']);
+  const team = elements(html, 'li', 'team-member');
+  assert.deepEqual(team.map(node => [attr(elements(node, 'img')[0], 'alt'), text(elements(node, 'p', 'team-role')[0])]),
+    [['Ana', 'Coordination'], ['Bea', 'Producción']]);
+  assert.deepEqual(elements(elements(html, 'section', 'about-objectives')[0], 'p').map(text), ['Objetivos del colectivo.']);
+
+  // Without a team the section is not rendered.
+  await writeFile(join(root, 'content/site.json'), siteJson({ es: { bio_long: 'Uno.' } }));
+  build(root);
+  assert.deepEqual(elements(await page(root, 'es/about'), 'section', 'about-team'), []);
+});
+
+test('contact page and footer read the association, email and socials from site', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    site: siteJson({ es: {
+      email: 'colectivo@example.com',
+      association: { name: 'Asociación Prueba', cif: 'G123' },
+      socials: [{ platform: 'Mastodon', url: 'https://example.social/@desidia' }],
+    } }),
+  });
+  build(root);
+
+  const html = await page(root, 'es/contact');
+  const [main] = elements(html, 'main');
+  assert.deepEqual(elements(main, 'a', 'contact-email').map(node => [attr(node, 'href'), text(node)]),
+    [['mailto:colectivo@example.com', 'colectivo@example.com']]);
+  assert.match(text(main), /Asociación Prueba\s*CIF G123/);
+  for (const path of ['es/contact', 'en']) {
+    const links = elements(await page(root, path), 'ul', 'socials').flatMap(list => elements(list, 'a'))
+      .map(node => [attr(node, 'href'), attr(node, 'target'), attr(node, 'rel')]);
+    assert.ok(links.length >= 2, path);
+    for (const link of links) assert.deepEqual(link, ['https://example.social/@desidia', '_blank', 'noopener'], path);
+  }
+  const [footer] = elements(html, 'footer', 'site-footer');
+  assert.match(text(footer), /Asociación Prueba/);
+  assert.deepEqual(elements(footer, 'a').map(node => attr(node, 'href')), ['https://example.social/@desidia']);
+});
+
+test('no page of the real content publishes a phone number', async t => {
+  const root = await fixture(t);
+  build(root, fileURLToPath(new URL('../content/', import.meta.url)));
+  const pages = [];
+  const visit = async directory => {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) await visit(path);
+      else if (entry.name.endsWith('.html')) pages.push(path);
+    }
+  };
+  await visit(join(root, 'dist'));
+  assert.ok(pages.length > 10);
+
+  // Spanish numbers (9 digits from 6–9, optionally +34 and grouped) and international ones, plus tel: links.
+  const phone = /(?:\+\d{1,3}[\s.-]?)?\b[6-9]\d{2}(?:[\s.-]?\d{2,3}){2,3}\b|\+\d{1,3}(?:[\s.-]?\d{2,4}){3,}/;
+  const visible = node => node.nodeName === '#text' ? node.value
+    : ['script', 'style'].includes(node.tagName) ? '' : (node.childNodes ?? []).map(visible).join(' ');
+  for (const path of pages) {
+    const html = await readFile(path, 'utf8');
+    const document = parse(html);
+    assert.doesNotMatch(visible(document), phone, relative(root, path));
+    assert.ok(!elements(document, 'a').some(node => attr(node, 'href')?.startsWith('tel:')), relative(root, path));
+  }
 });
