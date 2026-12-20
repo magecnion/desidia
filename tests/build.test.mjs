@@ -219,10 +219,10 @@ test('festival map has a preview and a dialog per mural, and loads Leaflet only 
   assert.deepEqual(sectionIds(festival), ['map', 'murals', 'editions']);
   assert.deepEqual(sectionIds(await page(root, 'en/festival/2020')), ['murals', 'artists']);
 
-  // The Home sums the map up: the island with each mural as a plain link to its page, and a link to the festival map.
+  // The Home sums the map up: the island alone, without the murals, and a link to the festival map.
   const home = await page(root, 'en');
   const [summary] = elements(home, 'section', 'home-map');
-  assert.deepEqual(elements(summary, 'a', 'summary-marker').map(node => [attr(node, 'href'), attr(node, 'aria-label')]), [['/en/murals/m1/', '01 / Uno']]);
+  assert.deepEqual(elements(summary, 'a', 'summary-marker'), [], 'the island is shown without murals');
   assert.equal(elements(summary, 'a', 'home-map-more').map(node => attr(node, 'href'))[0], '/en/festival/#map');
   assert.deepEqual(elements(summary, 'form'), [], 'no filters on the Home');
 
@@ -261,8 +261,8 @@ test('festival map has a preview and a dialog per mural, and loads Leaflet only 
   const leaflet = await Promise.all([...mapChunk.matchAll(/from["'`]\.\/([\w.-]+\.js)["'`]/g)].map(match => asset(match[1])));
   assert.ok(leaflet.some(code => code.includes('leaflet-container')), 'the lazy chunk brings Leaflet');
 
-  // Detail pages never load Leaflet; mural pages ship no JavaScript at all (artist pages need it for their carousel).
-  assert.equal(elements(await page(root, 'en/murals/m1'), 'script').length, 0);
+  // Detail pages never load Leaflet nor import anything on demand; they only ship the layout's header script
+  // (and artist pages, their carousel).
   for (const path of ['en/murals/m1', 'en/artists/a']) {
     const html = await page(root, path);
     for (const node of elements(html, 'script').filter(node => attr(node, 'src'))) {

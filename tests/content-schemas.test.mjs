@@ -213,7 +213,7 @@ test('murals validate with and without LSE videos', () => {
   assert.deepEqual(muralSchema.parse(mural({ lse_videos: [{ url, featured_artists: ['a'] }] })).lse_videos, [{ url, featured_artists: ['a'] }]);
 });
 
-test('the initial content validates: site texts, the six projects in order and the 2026 edition', async () => {
+test('the initial content validates: site texts, the six projects in order and the 2025 and 2026 editions', async () => {
   const { readFile, readdir } = await import('node:fs/promises');
   const read = async (path) => JSON.parse(await readFile(new URL(`../content/${path}`, import.meta.url), 'utf8'));
   const folder = async (name) => Promise.all((await readdir(new URL(`../content/${name}/`, import.meta.url))).map((file) => read(`${name}/${file}`)));
@@ -223,7 +223,7 @@ test('the initial content validates: site texts, the six projects in order and t
   assert.equal(data.bio_long.en.split('\n\n').length, 4);
   assert.equal(data.association.cif, 'G72459126');
   assert.equal(data.socials.length, 4);
-  assert.equal(callLink(data.call), undefined, 'the call stays hidden until it has a PDF or a link');
+  assert.equal(callLink(data.call)?.kind, 'file', 'the 2027 call is published with its PDF');
 
   const projects = (await folder('projects')).map((entry) => projectSchema.parse(entry)).sort(compareProjects);
   assert.equal(projects.length, 6);
@@ -231,5 +231,5 @@ test('the initial content validates: site texts, the six projects in order and t
   assert.match(projects[5].title.es, /InfluenSERs/);
   for (const { title } of projects) assert.ok(title.en, `${title.es} has an English title`);
 
-  assert.deepEqual((await folder('editions')).map((entry) => editionSchema.parse(entry)), [minimalEdition(2026)]);
+  assert.deepEqual((await folder('editions')).map((entry) => editionSchema.parse(entry).year).sort(), [2025, 2026]);
 });
