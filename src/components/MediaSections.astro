@@ -19,7 +19,8 @@ const headings: Record<MediaKind, string> = { images: t.images, audios: t.audios
         <figure>
           {kind === 'images' && <img src={url} alt="" loading="lazy">}
           {kind === 'audios' && <audio controls preload="none" src={url}></audio>}
-          {(kind === 'videos' || kind === 'lse_videos') && <video controls preload="metadata" src={url}></video>}
+          {kind === 'videos' && <video controls preload="metadata" src={url}></video>}
+          {kind === 'lse_videos' && <video controls preload="metadata" src={url} aria-label={t.lseVideo}></video>}
         </figure>
       ))}
     </div>

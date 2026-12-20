@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { callLink, siteSchema } from '../src/collective/domain.ts';
-import { editionSchema, latestEdition, listEditions, minimalEdition } from '../src/edition/domain.ts';
+import { editionCatalog, editionSchema, editionSegments, latestEdition, listEditions, minimalEdition, programByDate } from '../src/edition/domain.ts';
 import { muralSchema } from '../src/mural/domain.ts';
 import { compareProjects, projectSchema } from '../src/project/domain.ts';
 
@@ -162,6 +162,36 @@ test('two editions with the same year are rejected', () => {
 test('the latest edition is the one with the highest year', () => {
   assert.equal(latestEdition([minimalEdition(2024), minimalEdition(2027), minimalEdition(2025)]).year, 2027);
   assert.equal(latestEdition([]), undefined);
+});
+
+test('a new 2027 edition becomes /festival/ and the others move to /festival/[year]/', () => {
+  const editions = listEditions([{ id: '2026', data: minimalEdition(2026) }, { id: '2027', data: minimalEdition(2027) }], [2025]);
+  const latest = latestEdition(editions);
+  assert.deepEqual(editions.map((edition) => editionSegments(edition, latest)), [['festival'], ['festival', '2026'], ['festival', '2025']]);
+});
+
+test('an edition keeps the murals of its year and the artists with a mural that year', () => {
+  const murals = [{ id: 'a', year: 2025 }, { id: 'b', year: 2024 }, { id: 'c', year: 2025 }];
+  const artists = [
+    { id: 'both', murals: [{ year: 2024 }, { year: 2025 }] },
+    { id: 'old', murals: [{ year: 2024 }] },
+    { id: 'none', murals: [] },
+  ];
+  const edition = editionCatalog({ murals, artists }, 2025);
+  assert.deepEqual(edition.murals.map(({ id }) => id), ['a', 'c']);
+  assert.deepEqual(edition.artists.map(({ id }) => id), ['both']);
+  assert.deepEqual(editionCatalog({ murals, artists }, 2026), { murals: [], artists: [] });
+});
+
+test('program activities are sorted by date and then time, untimed ones first on their day', () => {
+  const activity = (date, time, title) => ({ date, time, title: { es: title }, description: {} });
+  const sorted = programByDate([
+    activity('2025-05-11', '10:00', 'D'),
+    activity('2025-05-10', '18:30', 'C'),
+    activity('2025-05-10', '09:00', 'B'),
+    activity('2025-05-10', undefined, 'A'),
+  ]);
+  assert.deepEqual(sorted.map(({ title }) => title.es), ['A', 'B', 'C', 'D']);
 });
 
 test('murals validate with and without LSE videos', () => {

@@ -13,9 +13,11 @@ interface Props {
   segments?: string[];
   /** The nav section this page belongs to. */
   current?: NavSection;
+  /** Path of the page this one duplicates, such as /es/festival/ for the latest edition's own year page. */
+  canonical?: string;
 }
 
-const { lang, title, segments = [], current } = Astro.props;
+const { lang, title, segments = [], current, canonical } = Astro.props;
 const t = ui[lang];
 const sha = commitSha();
 const home = localePath(lang);
@@ -38,6 +40,7 @@ const ariaCurrent = (section: NavSection) =>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
     <meta name="description" content={t.description}>
+    {canonical && <link rel="canonical" href={canonical}>}
     {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
   </head>
   <body class:list={{ 'has-hero': hasHero }}>

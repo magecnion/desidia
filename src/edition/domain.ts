@@ -85,3 +85,30 @@ export function listEditions(entries: { id: string; data: Edition }[], muralYear
 export function latestEdition(editions: Edition[]): Edition | undefined {
   return editions.reduce<Edition | undefined>((latest, edition) => (!latest || edition.year > latest.year ? edition : latest), undefined);
 }
+
+export type Activity = Edition['program'][number];
+
+/** Program activities by date and then time; an activity without a time comes first on its day. */
+export function programByDate(program: Activity[]): Activity[] {
+  const key = ({ date, time }: Activity) => `${date} ${time ?? ''}`;
+  return [...program].sort((a, b) => key(a).localeCompare(key(b)));
+}
+
+/** Path segments after the locale: the latest edition lives at /festival/, the others at /festival/[year]/. */
+export function editionSegments(edition: Edition, latest: Edition | undefined): string[] {
+  return edition.year === latest?.year ? ['festival'] : ['festival', String(edition.year)];
+}
+
+/**
+ * What an edition shows of the catalog: the murals of its year and the artists with a mural that year.
+ * The map is the exception and shows every mural.
+ */
+export function editionCatalog<M extends { year: number }, A extends { murals: { year: number }[] }>(
+  catalog: { murals: M[]; artists: A[] },
+  year: number,
+): { murals: M[]; artists: A[] } {
+  return {
+    murals: catalog.murals.filter((mural) => mural.year === year),
+    artists: catalog.artists.filter((artist) => artist.murals.some((mural) => mural.year === year)),
+  };
+}

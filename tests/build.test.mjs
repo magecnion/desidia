@@ -39,6 +39,24 @@ const mural = (title, artists, extra = {}) => JSON.stringify({
   ...(extra.en && { en: extra.en }),
 });
 
+/** A minimal valid `site.json`: every page reads it, so every content root needs one. */
+const siteJson = ({ es = {}, en } = {}) => JSON.stringify({
+  es: {
+    socials: [
+      { platform: 'Instagram', url: 'https://www.instagram.com/desidiamural/' },
+      { platform: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61562414491451' },
+      { platform: 'TikTok', url: 'https://www.tiktok.com/@desidiamural' },
+      { platform: 'YouTube', url: 'https://www.youtube.com/@desidiamural' },
+    ],
+    association: { name: 'Asociación Cultural Desidia', cif: 'G72459126' },
+    email: 'hola@example.com',
+    ...es,
+  },
+  ...(en && { en }),
+});
+
+const edition = (year, es = {}, en) => JSON.stringify({ es: { year, ...es }, ...(en && { en }) });
+
 async function temporaryDirectory(t) {
   const root = await mkdtemp(join(tmpdir(), 'desidia-build-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -54,11 +72,16 @@ async function fixture(t) {
   await symlink(new URL('../node_modules', import.meta.url), join(root, 'node_modules'), 'dir');
   // Fixtures borrow installed tools; pnpm must not relink that shared directory.
   await appendFile(join(root, 'pnpm-workspace.yaml'), '\nverifyDepsBeforeRun: false\n');
+  // Only site.json: the collection directories stay missing unless a test writes them.
+  await mkdir(join(root, 'content'));
+  await writeFile(join(root, 'content/site.json'), siteJson());
   return root;
 }
 
-async function content(directory, { artists = {}, murals = {} }) {
-  for (const [folder, files] of [['artists', artists], ['murals', murals]]) {
+async function content(directory, { artists = {}, murals = {}, editions = {}, site = siteJson() }) {
+  await mkdir(directory, { recursive: true });
+  await writeFile(join(directory, 'site.json'), site);
+  for (const [folder, files] of [['artists', artists], ['murals', murals], ['editions', editions]]) {
     await mkdir(join(directory, folder), { recursive: true });
     for (const [file, body] of Object.entries(files)) await writeFile(join(directory, folder, file), body);
   }
@@ -255,6 +278,12 @@ test('festival map offers year and artist filters, hidden until the map loads', 
   const options = name => elements(elements(form, 'select').find(node => attr(node, 'name') === name), 'option')
     .map(node => [attr(node, 'value'), text(node)]);
   assert.deepEqual(options('year'), [['', 'All'], ['2023', '2023'], ['2019', '2019']]);
+  // The page is the 2023 edition: its year starts selected, and the count already shows its murals.
+  const selected = elements(form, 'option').filter(node => attr(node, 'selected') !== undefined).map(node => attr(node, 'value'));
+  assert.deepEqual(selected, ['2023']);
+  assert.match(text(elements(festival, 'p', 'map-count')[0]).replace(/\s+/g, ' '), /Showing 01 of 03/);
+  const older = elements(await page(root, 'en/festival/2019'), 'form', 'map-filters')[0];
+  assert.deepEqual(elements(older, 'option').filter(node => attr(node, 'selected') !== undefined).map(node => attr(node, 'value')), ['2019']);
   assert.deepEqual(options('artist'), [['', 'All'], ['b', 'Ana'], ['a', 'Zoe']]);
 
   const previews = elements(festival, 'article', 'map-preview').map(node => [attr(node, 'data-year'), attr(node, 'data-artists')]);
@@ -263,19 +292,24 @@ test('festival map offers year and artist filters, hidden until the map loads', 
 
 test('build supports missing and empty collection directories', async t => {
   const root = await fixture(t);
+  // Without murals the festival keeps its hero and its edition, the current year, but no map, murals or artists.
+  const sections = html => elements(html, 'section').map(node => attr(node, 'id')).filter(Boolean);
   build(root);
-  assert.match(await page(root, 'es/festival'), /Todavía no hay murales\.[\s\S]*Todavía no hay artistas\./);
+  const empty = await page(root, 'es/festival');
+  assert.deepEqual(sections(empty), []);
+  assert.equal(text(elements(empty, 'h2', 'edition-title')[0]), `Edición ${new Date().getFullYear()}`);
+  assert.deepEqual(elements(empty, 'dialog'), []);
   await content(join(root, 'content'), {});
   for (const file of ['README.md', '.gitkeep']) await writeFile(join(root, 'content/artists', file), 'not JSON');
   build(root);
-  assert.match(await page(root, 'en/festival'), /No murals yet\.[\s\S]*No artists yet\./);
+  assert.deepEqual(sections(await page(root, 'en/festival')), []);
 });
 
 test('build uses external content through absolute and relative paths without falling back to local content', async t => {
   const root = await fixture(t);
   const external = join(await temporaryDirectory(t), 'content #1');
-  await content(join(root, 'content'), { artists: { 'local.json': artist('local only') } });
-  await content(external, { artists: { 'ext.json': artist('test <external>') } });
+  await content(join(root, 'content'), { artists: { 'local.json': artist('local only') }, murals: { 'm.json': mural('M', ['local']) } });
+  await content(external, { artists: { 'ext.json': artist('test <external>') }, murals: { 'm.json': mural('M', ['ext']) } });
 
   for (const directory of [external, relative(root, external)]) {
     build(root, directory);
@@ -373,19 +407,19 @@ test('cached builds switch content roots and clear missing directories', async t
   const b = join(root, 'snapshot-b');
   await content(a, { artists: { 'old.json': artist('old') } });
   build(root, a);
-  await content(b, { artists: { 'x.json': artist('Zoe'), 'y.json': artist('ana'), 'z.json': artist('Álvaro') } });
+  await content(b, { artists: { 'x.json': artist('Zoe'), 'y.json': artist('ana'), 'z.json': artist('Álvaro') }, murals: { 'm.json': mural('M', ['x', 'y', 'z']) } });
   await mkdir(join(b, 'artists/nested'));
   await writeFile(join(b, 'artists/nested/ignored.json'), '{broken');
   build(root, b);
   assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
   await assert.rejects(stat(join(root, 'dist/es/artists/old')), { code: 'ENOENT' });
   await rm(join(b, 'artists'), { recursive: true });
-  for (const directory of [b, undefined]) {
-    build(root, directory);
-    const html = await page(root, 'es/festival');
-    assert.deepEqual(items(html, 'artists'), []);
-    assert.match(html, /Todavía no hay artistas\./);
-  }
+  // The mural stays, so its edition keeps an artists section, now empty.
+  build(root, b);
+  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), []);
+  assert.match(await page(root, 'es/festival'), /Todavía no hay artistas\./);
+  build(root);
+  assert.deepEqual(elements(await page(root, 'es/festival'), 'section', 'artists-section'), []);
 });
 
 test('every page has the main nav, marking its section, and the footer with the socials and the association', async t => {
@@ -433,4 +467,175 @@ test('every page has the main nav, marking its section, and the footer with the 
     ].map(url => [url, '_blank', 'noopener']), path);
     assert.match(text(footer), new RegExp(`Asociación Cultural Desidia\\s*© ${new Date().getFullYear()}`), path);
   }
+});
+
+/** The edition selector's links: [href, year, aria-current]. */
+const selector = html => elements(elements(html, 'nav', 'edition-selector')[0] ?? {}, 'a')
+  .map(node => [attr(node, 'href'), text(node), attr(node, 'aria-current')]);
+const canonical = html => elements(html, 'link').filter(node => attr(node, 'rel') === 'canonical').map(node => attr(node, 'href'));
+const sectionIds = html => elements(html, 'section').map(node => attr(node, 'id')).filter(Boolean);
+
+test('/festival/ shows the newest edition, every edition has its year page, and a new year takes over /festival/', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('Ana'), 'b.json': artist('Bea'), 'c.json': artist('Cris') },
+    murals: {
+      'm1.json': mural('Uno', ['a'], { es: { year: 2024 } }),
+      'm2.json': mural('Dos', ['a', 'b'], { es: { year: 2025 } }),
+      'm3.json': mural('Tres', ['c'], { es: { year: 2025 } }),
+    },
+    editions: { '2026.json': edition(2026) },
+  });
+  build(root);
+
+  const latest = await page(root, 'es/festival');
+  assert.equal(text(elements(latest, 'h2', 'edition-title')[0]), 'Edición 2026');
+  assert.deepEqual(selector(latest), [
+    ['/es/festival/', '2026', 'page'],
+    ['/es/festival/2025/', '2025', undefined],
+    ['/es/festival/2024/', '2024', undefined],
+  ]);
+  assert.deepEqual(canonical(latest), []);
+  // 2026 has an entry but no murals: no map, murals or artists, and no mural dialogs either.
+  assert.deepEqual(sectionIds(latest), []);
+  assert.deepEqual(elements(latest, 'dialog'), []);
+
+  // The latest edition's year page duplicates /festival/ and says so.
+  const latestYear = await page(root, 'en/festival/2026');
+  assert.deepEqual(canonical(latestYear), ['/en/festival/']);
+  assert.equal(selector(latestYear)[0][2], 'page');
+
+  // An older edition lists only its murals and the artists of those murals; the map keeps every mural.
+  const older = await page(root, 'es/festival/2025');
+  assert.deepEqual(canonical(older), []);
+  assert.match(text(elements(older, 'title')[0]), /Festival Desidia 2025/);
+  assert.deepEqual(selector(older).map(([, year, current]) => [year, current]), [['2026', undefined], ['2025', 'page'], ['2024', undefined]]);
+  assert.deepEqual(sectionIds(older), ['map', 'murals', 'artists']);
+  assert.deepEqual(collection(older), ['01Dos', '02Tres']);
+  assert.deepEqual(items(older, 'artists'), ['Ana', 'Bea', 'Cris']);
+  assert.deepEqual(elements(older, 'article', 'map-preview').map(node => attr(node, 'data-year')).sort(), ['2024', '2025', '2025']);
+  assert.equal(elements(older, 'dialog', 'mural-dialog').length, 3, 'every marker on the map opens its dialog');
+  assert.deepEqual(items(await page(root, 'en/festival/2024'), 'artists'), ['Ana']);
+  assert.deepEqual(collection(await page(root, 'en/festival/2024')), ['03Uno']);
+  await assert.rejects(stat(join(root, 'dist/es/festival/2023')), { code: 'ENOENT' });
+
+  // A 2027 entry becomes the festival page without touching code.
+  await writeFile(join(root, 'content/editions/2027.json'), edition(2027));
+  build(root);
+  assert.equal(text(elements(await page(root, 'es/festival'), 'h2', 'edition-title')[0]), 'Edición 2027');
+  assert.deepEqual(canonical(await page(root, 'es/festival/2026')), []);
+  assert.deepEqual(canonical(await page(root, 'es/festival/2027')), ['/es/festival/']);
+});
+
+test('the festival description comes from site, localized with a Spanish fallback', async t => {
+  const root = await fixture(t);
+  await content(join(root, 'content'), {
+    site: siteJson({ es: { festival_description: 'Encuentro de arte urbano.' }, en: { festival_description: 'A gathering of urban art.' } }),
+  });
+  build(root);
+  const description = async path => elements(await page(root, path), 'p', 'festival-description').map(text);
+  assert.deepEqual(await description('es/festival'), ['Encuentro de arte urbano.']);
+  assert.deepEqual(await description('en/festival'), ['A gathering of urban art.']);
+  // The hero video stays as it was.
+  assert.equal(attr(elements(await page(root, 'en/festival'), 'video', 'hero-video')[0], 'src'), '/media/hero-mural.mp4');
+
+  await writeFile(join(root, 'content/site.json'), siteJson({ es: { festival_description: 'Solo en español.' } }));
+  build(root);
+  assert.deepEqual(await description('en/festival'), ['Solo en español.']);
+});
+
+test('edition sections show identity, team, program and sponsors only when the edition has them', async t => {
+  const root = await fixture(t);
+  const pdf = 'https://pub-x.r2.dev/programa-2025.pdf';
+  const logo = name => `https://pub-x.r2.dev/${name}.png`;
+  await content(join(root, 'content'), {
+    editions: {
+      '2025.json': edition(2025, {
+        identity: { images: ['https://pub-x.r2.dev/cartel.jpg'], text: 'Cartel de Ana.' },
+        team: [{ name: 'Ana', role: 'Comisaria' }, { name: 'Bea', role: 'Producción' }],
+        program: [
+          { date: '2025-05-11', time: '10:00', title: 'Ruta', place: 'Argana Baja' },
+          { date: '2025-05-10', time: '18:30', title: 'Concierto' },
+          { date: '2025-05-10', time: '09:00', title: 'Taller', description: 'Para todas las edades' },
+        ],
+        sponsors: [{ name: 'Cabildo de Lanzarote', logo: logo('cabildo'), url: 'https://cabildodelanzarote.com/' }, { name: 'Bar Pepe', logo: logo('pepe') }],
+      }, {
+        identity: { text: 'Poster by Ana.' },
+        team: [{ role: 'Curator' }, { role: '' }],
+        program: [{ title: 'Walk' }, { title: '' }, { title: 'Workshop' }],
+      }),
+      '2024.json': edition(2024, { program_pdf: pdf }),
+      '2023.json': edition(2023),
+    },
+  });
+  build(root);
+
+  const es = await page(root, 'es/festival');
+  assert.deepEqual(sectionIds(es), ['identity', 'team', 'program', 'sponsors']);
+  assert.deepEqual(elements(elements(es, 'nav', 'festival-nav')[0], 'a').map(node => attr(node, 'href')), ['#identity', '#team', '#program', '#sponsors']);
+  assert.deepEqual(elements(es, 'p', 'identity-text').map(text), ['Cartel de Ana.']);
+  assert.deepEqual(elements(elements(es, 'ul', 'identity-images')[0], 'img').map(node => attr(node, 'src')), ['https://pub-x.r2.dev/cartel.jpg']);
+  assert.deepEqual(items(es, 'edition-team').map(item => item.replace(/\s+/g, ' ').trim()), ['Ana Comisaria', 'Bea Producción']);
+
+  // Activities by date and time; the list stands without a PDF.
+  const activities = html => elements(html, 'h3', 'activity-title').map(text);
+  assert.deepEqual(activities(es), ['Taller', 'Concierto', 'Ruta']);
+  assert.deepEqual(elements(es, 'time').map(node => attr(node, 'datetime')), ['2025-05-10T09:00', '2025-05-10T18:30', '2025-05-11T10:00']);
+  assert.deepEqual(elements(es, 'a', 'program-pdf'), []);
+  const en = await page(root, 'en/festival');
+  assert.deepEqual(activities(en), ['Workshop', 'Concierto', 'Walk'], 'an empty translation falls back to Spanish');
+  assert.deepEqual(elements(en, 'p', 'identity-text').map(text), ['Poster by Ana.']);
+  assert.deepEqual(items(en, 'edition-team').map(item => item.replace(/\s+/g, ' ').trim()), ['Ana Curator', 'Bea Producción']);
+
+  // Sponsor logos carry their name; only those with a URL are links.
+  const [sponsors] = elements(es, 'ul', 'sponsors');
+  assert.deepEqual(elements(sponsors, 'img').map(node => [attr(node, 'src'), attr(node, 'alt')]), [
+    [logo('cabildo'), 'Cabildo de Lanzarote'],
+    [logo('pepe'), 'Bar Pepe'],
+  ]);
+  assert.deepEqual(elements(sponsors, 'a').map(node => [attr(node, 'href'), attr(node, 'target'), attr(node, 'rel')]), [
+    ['https://cabildodelanzarote.com/', '_blank', 'noopener'],
+  ]);
+
+  // Only a PDF: the program section is just the download button.
+  const pdfOnly = await page(root, 'es/festival/2024');
+  assert.deepEqual(sectionIds(pdfOnly), ['program']);
+  assert.deepEqual(elements(pdfOnly, 'ol', 'program'), []);
+  const [download] = elements(pdfOnly, 'a', 'program-pdf');
+  assert.equal(attr(download, 'href'), pdf);
+  assert.notEqual(attr(download, 'download'), undefined);
+  assert.match(text(download), /Descargar programa \(PDF\)/);
+
+  // Nothing: no section, and no empty heading left behind.
+  const nothing = await page(root, 'es/festival/2023');
+  assert.deepEqual(sectionIds(nothing), []);
+  assert.deepEqual(elements(nothing, 'nav', 'festival-nav'), []);
+  assert.ok(!/Programa|Patrocinadores|Equipo|Identidad visual/.test(text(elements(nothing, 'main')[0])));
+});
+
+test('a mural with an LSE video shows it, labelled, on its page and in its dialog', async t => {
+  const root = await fixture(t);
+  const lse = 'https://pub-x.r2.dev/uno-lse.mp4';
+  await content(join(root, 'content'), {
+    artists: { 'a.json': artist('A') },
+    murals: {
+      'm1.json': mural('Uno', ['a'], { es: { lse_videos: [{ url: lse, featured_artists: ['a'] }] } }),
+      'm2.json': mural('Dos', ['a']),
+    },
+  });
+  build(root);
+
+  const muralPage = await page(root, 'es/murals/m1');
+  const [section] = elements(muralPage, 'section', 'lse_videos');
+  assert.equal(text(elements(section, 'h2')[0]), 'Vídeo en LSE');
+  assert.deepEqual(elements(section, 'video').map(node => [attr(node, 'src'), attr(node, 'aria-label')]), [[lse, 'Vídeo en LSE']]);
+  assert.deepEqual(elements(await page(root, 'es/murals/m2'), 'section', 'lse_videos'), []);
+
+  const festival = await page(root, 'en/festival');
+  const dialog = id => elements(festival, 'dialog').find(node => attr(node, 'id') === `mural-${id}`);
+  const [inDialog] = elements(dialog('m1'), 'section', 'dialog-lse');
+  assert.equal(text(elements(inDialog, 'h3')[0]), 'Video in Spanish Sign Language (LSE)');
+  assert.deepEqual(elements(inDialog, 'video').map(node => [attr(node, 'src'), attr(node, 'aria-label'), attr(node, 'preload')]),
+    [[lse, 'Video in Spanish Sign Language (LSE): Uno', 'none']]);
+  assert.deepEqual(elements(dialog('m2'), 'section', 'dialog-lse'), []);
 });

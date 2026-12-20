@@ -1,0 +1,25 @@
+---
+import FestivalEdition from '../../../components/FestivalEdition.astro';
+import { loadCatalog, loadEditions, loadSite } from '../../../catalog';
+import type { Edition } from '../../../edition/domain';
+import { locales, type Locale } from '../../../i18n';
+
+// Every edition gets its year page, the latest too (canonical to /festival/); any other year is a 404.
+export async function getStaticPaths() {
+  const { editions } = await loadEditions();
+  return locales.flatMap((lang) => editions.map((edition) => ({ params: { lang, year: String(edition.year) }, props: { edition } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const { edition } = Astro.props as { edition: Edition };
+const [{ editions, latest }, catalog, site] = await Promise.all([loadEditions(), loadCatalog(), loadSite()]);
+---
+<FestivalEdition
+  lang={lang}
+  edition={edition}
+  editions={editions}
+  latest={latest!}
+  catalog={catalog}
+  festivalDescription={site.festival_description}
+  yearPage
+/>
