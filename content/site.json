@@ -3,10 +3,26 @@
     "bio_short": "Proyecto cultural independiente nacido en Canarias que utiliza el arte urbano como herramienta de expresión, transformación social y reivindicación. A través de intervenciones artísticas y proyectos culturales, trabajamos para generar espacios de encuentro, visibilizar la diversidad y dar voz a otras formas de habitar y entender el territorio, poniendo el foco en las identidades y las disidencias.",
     "bio_long": "Somos Colectivo Desidia y creamos, dignificamos y defendemos el arte urbano.\n\nCreemos que el arte urbano es una vía de expresión artística potente, y que merece ser apreciado como tal en una isla como Lanzarote. Por eso trabajamos desde un territorio catalogado como ultraperiférico con una convicción clara: reivindicar la necesidad de descentralizar la capitalidad del arte urbano y convertir Lanzarote en un nuevo centro, una capital cultural de esta disciplina.\n\nLo hacemos a través de artistas disidentes, voces infravaloradas que traen su obra al lienzo y la ponen en el espacio común. Cada pieza es un paso, una ventana y una traducción de lo que somos como colectivo: un nexo y un punto de encuentro que rompe la frontera entre el artista y la institución, y entre el mundo cultural y la ciudadanía.\n\nPioneros en la isla, difundimos, fortalecemos y defendemos los valores del arte urbano. Nuestro enfoque es integral: apoyamos la creación y la combinamos con el trabajo comunitario, educativo, de reflexión y difusión, para educar, informar y democratizar el acceso a esta disciplina. Queremos hacerla crecer y acercarla al conjunto de la ciudadanía.",
     "festival_description": "Encuentro de arte urbano y cultura contemporánea que se celebra en Argana Baja, Arrecife (Lanzarote). A través de intervenciones murales, talleres, encuentros y actividades culturales, transforma el espacio público en un lugar de creación, participación y reflexión colectiva, acercando el arte a la comunidad y dando visibilidad a nuevas narrativas, identidades y formas de expresión.",
-    "festival_image": "",
+    "festival_image": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
     "projects_description": "Desarrollamos proyectos culturales y artísticos que conectan la creación contemporánea con el territorio y sus comunidades. Impulsamos iniciativas propias y colaboraciones en torno al arte urbano, la educación artística y la transformación social, generando espacios de participación, experimentación y encuentro.",
-    "objectives": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
-    "team": [],
+    "objectives": "Descentralizar el arte urbano y convertir Lanzarote en un referente de la disciplina.\n\nDar visibilidad a artistas disidentes y a voces infrarrepresentadas.\n\nAcercar el arte a la ciudadanía a través de la mediación, la educación y la participación comunitaria. (Texto de prueba)",
+    "team": [
+      {
+        "name": "Juin",
+        "role": "Cofundador y dirección artística",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg"
+      },
+      {
+        "name": "Alejandra",
+        "role": "Producción y gestión",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png"
+      },
+      {
+        "name": "Paul",
+        "role": "Comunicación y redes",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg"
+      }
+    ],
     "socials": [
       {
         "platform": "Instagram",
@@ -26,29 +42,45 @@
       }
     ],
     "call": {
-      "active": false,
+      "active": true,
       "title": "Convocatoria Internacional 2026",
-      "text": "",
-      "image": "",
-      "file": "",
-      "url": ""
+      "text": "Buscamos artistas para pintar los muros de Argana Baja en la edición 2026 del Festival Desidia. Ofrecemos honorarios, alojamiento, viaje y materiales. Plazo de inscripción hasta el 31 de enero. (Texto de prueba)",
+      "image": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+      "file": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "url": "https://example.com/convocatoria-desidia-2026"
     },
     "association": {
       "name": "Asociación Cultural Desidia",
       "cif": "G72459126"
     },
-    "email": "rojolazaro.idoia@gmail.com"
+    "email": "asociaciondesidia@gmail.com"
   },
   "en": {
     "bio_short": "An independent cultural project born in the Canary Islands that uses urban art as a tool for expression, social transformation and protest. Through artistic interventions and cultural projects, we create spaces for encounter, make diversity visible and give voice to other ways of inhabiting and understanding the territory, with a focus on identities and dissent.",
     "bio_long": "We are Colectivo Desidia, and we create, dignify and defend urban art.\n\nWe believe urban art is a powerful form of artistic expression that deserves to be valued as such on an island like Lanzarote. That is why we work from a territory classed as outermost with a clear conviction: to call for the decentralisation of urban art's capitals and to turn Lanzarote into a new centre, a cultural capital of the discipline.\n\nWe do it through dissident artists, undervalued voices who bring their work to the wall and place it in shared space. Each piece is a step, a window and a translation of who we are as a collective: a link and a meeting point that breaks down the border between artist and institution, and between the cultural world and the public.\n\nPioneers on the island, we spread, strengthen and defend the values of urban art. Our approach is holistic: we support creation and combine it with community, educational, reflective and outreach work, to educate, inform and democratise access to the discipline. We want to help it grow and bring it closer to everyone.",
     "festival_description": "A gathering of urban art and contemporary culture held in Argana Baja, Arrecife (Lanzarote). Through murals, workshops, talks and cultural activities, it turns public space into a place for creation, participation and collective reflection, bringing art closer to the community and giving visibility to new narratives, identities and forms of expression.",
     "projects_description": "We develop cultural and artistic projects that connect contemporary creation with the territory and its communities. We drive our own initiatives and collaborations around urban art, art education and social transformation, creating spaces for participation, experimentation and encounter.",
-    "objectives": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
-    "team": [],
+    "objectives": "Decentralise urban art and make Lanzarote a reference point for the discipline.\n\nGive visibility to dissident artists and under-represented voices.\n\nBring art closer to the public through mediation, education and community participation. (Placeholder text)",
+    "team": [
+      {
+        "name": "Juin",
+        "role": "Co-founder and artistic director",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg"
+      },
+      {
+        "name": "Alejandra",
+        "role": "Production and management",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png"
+      },
+      {
+        "name": "Paul",
+        "role": "Communications and social media",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg"
+      }
+    ],
     "call": {
       "title": "2026 International Open Call",
-      "text": ""
+      "text": "We are looking for artists to paint the walls of Argana Baja at the 2026 edition of Festival Desidia. We offer a fee, accommodation, travel and materials. Applications close on 31 January. (Placeholder text)"
     }
   }
 }

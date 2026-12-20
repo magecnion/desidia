@@ -3,15 +3,15 @@
     "title": "menina",
     "year": 2026,
     "location": {
-      "address": "Calle heiuhei",
-      "lat": 23,
-      "lng": 21
+      "address": "Calle Princesa Ico, 3, Argana Baja, Arrecife",
+      "lat": 28.9698,
+      "lng": -13.5552
     },
     "position": {
       "x": 0.5203,
       "y": 0.702
     },
-    "description": "ehiue udehid uhdeiude",
+    "description": "Una reinterpretación contemporánea de las meninas velazqueñas: cuerpos diversos, vestidos imposibles y una paleta de rosas y naranjas que ocupa toda la medianera. Pintado a cuatro manos durante el festival. (Texto de prueba)",
     "artists": [
       "50044021-56f2-4d40-b5b2-643606a1cdd4",
       "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
@@ -26,14 +26,38 @@
       {
         "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.34.png",
         "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "audios": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus",
+        "featured_artists": [
           "50044021-56f2-4d40-b5b2-643606a1cdd4"
         ]
       }
     ],
-    "audios": [],
-    "videos": []
+    "videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "lse_videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4"
+        ]
+      }
+    ]
   },
   "en": {
-    "description": ""
+    "description": "A contemporary take on Velázquez's meninas: diverse bodies, impossible dresses and a palette of pinks and oranges covering the whole party wall. Painted by both artists during the festival. (Placeholder text)"
   }
 }

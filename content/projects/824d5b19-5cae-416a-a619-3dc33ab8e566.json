@@ -5,14 +5,15 @@
     "place": "Gran Canaria",
     "credits": "Asociaciones de infancia del Ayuntamiento de Santa Lucía de Tirajana",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.46.png",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.26.png"
     ],
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "description": "Con motivo del Día de la Infancia, niñas y niños de Santa Lucía de Tirajana pintaron un mural sobre sus derechos. Cada participante aportó un dibujo que después se integró en una composición común. (Texto de prueba)",
     "order": 3
   },
   "en": {
     "title": "Community mural for Children's Day",
     "credits": "Children's associations of Santa Lucía de Tirajana Town Council",
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    "description": "For Children's Day, children from Santa Lucía de Tirajana painted a mural about their rights. Each participant contributed a drawing that was then woven into a shared composition. (Placeholder text)"
   }
 }

@@ -3,22 +3,28 @@
     "name": "Evelin Toledano",
     "bio": "Evelin Toledano, artista participante del I Circuito de Murales Desidia, trae a Lanzarote su estilo vibrante y poderoso. Explora la belleza del cuerpo femenino y el poder del color a través de murales, moda y animación.",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.26.png",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.00.53.png"
     ],
-    "audios": [],
-    "videos": [],
+    "audios": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus"
+    ],
+    "videos": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4"
+    ],
     "links": [
       {
         "platform": "Instagram",
-        "url": "https://www.instagram.com/p/Dd_1EbGiBW8/?avpt=MTA5NDFzNXNmcDh0ZQ%3D%3D&img_index=10"
+        "url": "https://www.instagram.com/evelintoledano/"
       },
       {
         "platform": "Web",
-        "url": "https://www.instagram.com/p/Dd_1EbGiBW8/?avpt=MTA5NDFzNXNmcDh0ZQ%3D%3D&img_index=10"
+        "url": "https://example.com/evelin-toledano"
       }
     ]
   },
   "en": {
-    "bio": ""
+    "bio": "Evelin Toledano, an artist in the first Desidia Mural Circuit, brings her vibrant, powerful style to Lanzarote. She explores the beauty of the female body and the power of colour through murals, fashion and animation."
   }
 }

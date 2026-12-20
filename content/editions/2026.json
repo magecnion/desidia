@@ -1,5 +1,149 @@
 {
   "es": {
-    "year": 2026
+    "year": 2026,
+    "identity": {
+      "images": [
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.34.png"
+      ],
+      "text": "La identidad de la edición 2026 nace del paisaje de Argana Baja: azoteas, medianeras y el horizonte volcánico reducidos a formas planas y colores saturados. La tipografía, dibujada a mano, recuerda a los rótulos de los comercios del barrio. (Texto de prueba)"
+    },
+    "team": [
+      {
+        "name": "Alejandra",
+        "role": "Dirección y producción"
+      },
+      {
+        "name": "Lauren",
+        "role": "Diseño gráfico"
+      },
+      {
+        "name": "Marcos",
+        "role": "Comunicación"
+      },
+      {
+        "name": "Nayra",
+        "role": "Mediación cultural"
+      }
+    ],
+    "program": [
+      {
+        "date": "2026-10-02",
+        "time": "18:00",
+        "title": "Inauguración del festival",
+        "place": "Plaza de Argana Baja",
+        "description": "Presentación de las artistas y paseo por los muros que se pintarán esta edición."
+      },
+      {
+        "date": "2026-10-03",
+        "time": "10:30",
+        "title": "Taller de muralismo infantil",
+        "place": "Centro Cívico Argana Baja",
+        "description": "Taller gratuito para niñas y niños de 6 a 12 años. Plazas limitadas."
+      },
+      {
+        "date": "2026-10-03",
+        "time": "19:00",
+        "title": "Charla: arte urbano y territorio",
+        "place": "Calle Princesa Ico",
+        "description": "Encuentro abierto con las artistas sobre pintar en el espacio público."
+      },
+      {
+        "date": "2026-10-04",
+        "time": "",
+        "title": "Pintura en directo",
+        "place": "Argana Baja",
+        "description": "Durante todo el día, las artistas pintan los murales. Ven a verlas trabajar."
+      },
+      {
+        "date": "2026-10-05",
+        "time": "20:00",
+        "title": "Fiesta de clausura",
+        "place": "Plaza de Argana Baja",
+        "description": "Música en directo, comida y recorrido final por los murales terminados."
+      }
+    ],
+    "program_pdf": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "sponsors": [
+      {
+        "name": "Cabildo de Lanzarote",
+        "logo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+        "url": "https://www.cabildodelanzarote.com/"
+      },
+      {
+        "name": "Ayuntamiento de Arrecife",
+        "logo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/a21f8c1f-81e2-4397-8a7a-d2aaa11d5dda.png",
+        "url": "https://www.arrecife.es/"
+      },
+      {
+        "name": "Pinturas Volcán (ficticio)",
+        "logo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.26.png",
+        "url": "https://example.com/pinturas-volcan"
+      }
+    ]
+  },
+  "en": {
+    "identity": {
+      "images": [
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.02.34.png"
+      ],
+      "text": "The 2026 edition's identity comes from the Argana Baja landscape: rooftops, party walls and the volcanic horizon reduced to flat shapes and saturated colours. The hand-drawn lettering recalls the signs of the neighbourhood's shops. (Placeholder text)"
+    },
+    "team": [
+      {
+        "name": "Alejandra",
+        "role": "Direction and production"
+      },
+      {
+        "name": "Lauren",
+        "role": "Graphic design"
+      },
+      {
+        "name": "Marcos",
+        "role": "Communications"
+      },
+      {
+        "name": "Nayra",
+        "role": "Cultural mediation"
+      }
+    ],
+    "program": [
+      {
+        "date": "2026-10-02",
+        "time": "18:00",
+        "title": "Festival opening",
+        "place": "Plaza de Argana Baja",
+        "description": "Introduction of the artists and a walk past the walls to be painted this edition."
+      },
+      {
+        "date": "2026-10-03",
+        "time": "10:30",
+        "title": "Children's mural workshop",
+        "place": "Centro Cívico Argana Baja",
+        "description": "Free workshop for children aged 6 to 12. Limited places."
+      },
+      {
+        "date": "2026-10-03",
+        "time": "19:00",
+        "title": "Talk: urban art and territory",
+        "place": "Calle Princesa Ico",
+        "description": "An open conversation with the artists about painting in public space."
+      },
+      {
+        "date": "2026-10-04",
+        "time": "",
+        "title": "Live painting",
+        "place": "Argana Baja",
+        "description": "All day long, the artists paint the murals. Come and watch them work."
+      },
+      {
+        "date": "2026-10-05",
+        "time": "20:00",
+        "title": "Closing party",
+        "place": "Plaza de Argana Baja",
+        "description": "Live music, food and a final tour of the finished murals."
+      }
+    ]
   }
 }

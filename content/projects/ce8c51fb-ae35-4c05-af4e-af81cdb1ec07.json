@@ -5,14 +5,15 @@
     "place": "Lanzarote",
     "credits": "Colectivo Desidia",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/642852869_18084195269209494_4047944045855802595_n.jpg",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.42.png"
     ],
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "description": "Restauración y repintado del mural del Orgullo en la fachada del Ayuntamiento de Tías, deteriorado por el sol y el salitre. El colectivo recuperó los colores originales y añadió nuevos elementos sobre la diversidad en la isla. (Texto de prueba)",
     "order": 2
   },
   "en": {
     "title": "Repainting of the Pride mural at Tías Town Hall",
     "credits": "Desidia Collective",
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    "description": "Restoration and repainting of the Pride mural on the façade of Tías Town Hall, worn by sun and salt. The collective restored the original colours and added new elements about diversity on the island. (Placeholder text)"
   }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { callLink, siteSchema } from '../src/collective/domain.ts';
-import { editionCatalog, editionSchema, editionSegments, latestEdition, listEditions, minimalEdition, programByDate } from '../src/edition/domain.ts';
+import { editionCatalog, editionCover, editionSchema, editionSegments, latestEdition, listEditions, minimalEdition, programByDate } from '../src/edition/domain.ts';
 import { muralSchema } from '../src/mural/domain.ts';
 import { compareProjects, projectSchema } from '../src/project/domain.ts';
 
@@ -164,10 +164,21 @@ test('the latest edition is the one with the highest year', () => {
   assert.equal(latestEdition([]), undefined);
 });
 
-test('a new 2027 edition becomes /festival/ and the others move to /festival/[year]/', () => {
+test('every edition, the latest too, lives at /festival/[year]/', () => {
   const editions = listEditions([{ id: '2026', data: minimalEdition(2026) }, { id: '2027', data: minimalEdition(2027) }], [2025]);
-  const latest = latestEdition(editions);
-  assert.deepEqual(editions.map((edition) => editionSegments(edition, latest)), [['festival'], ['festival', '2026'], ['festival', '2025']]);
+  assert.deepEqual(editions.map((edition) => editionSegments(edition)), [['festival', '2027'], ['festival', '2026'], ['festival', '2025']]);
+});
+
+test("an edition's cover is its identity image, else the first mural image of its year, else none", () => {
+  const murals = [
+    { year: 2025, images: [] },
+    { year: 2024, images: [{ url: 'old.jpg' }] },
+    { year: 2025, images: [{ url: 'first.jpg' }, { url: 'second.jpg' }] },
+  ];
+  const withIdentity = { ...minimalEdition(2025), identity: { images: ['poster.jpg'], text: { es: undefined, en: undefined } } };
+  assert.equal(editionCover(withIdentity, murals), 'poster.jpg');
+  assert.equal(editionCover(minimalEdition(2025), murals), 'first.jpg');
+  assert.equal(editionCover(minimalEdition(2026), murals), undefined);
 });
 
 test('an edition keeps the murals of its year and the artists with a mural that year', () => {

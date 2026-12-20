@@ -5,14 +5,15 @@
     "place": "El Hierro",
     "credits": "Área de Juventud del Cabildo de El Hierro",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.00.53.png",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.01.03.png"
     ],
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "description": "Taller de muralismo con jóvenes de El Hierro dentro del programa InfluenSERs. Del boceto a la pared, el grupo decidió el tema, diseñó la pieza y la pintó en la plaza de Valverde, aprendiendo técnicas de color, escala y trabajo en equipo. (Texto de prueba)",
     "order": 6
   },
   "en": {
     "title": "Community mural with El Hierro's youth (InfluenSERs)",
     "credits": "Youth Department of the Cabildo de El Hierro",
-    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+    "description": "A mural workshop with young people from El Hierro, part of the InfluenSERs programme. From sketch to wall, the group chose the theme, designed the piece and painted it in Valverde's square, learning about colour, scale and teamwork. (Placeholder text)"
   }
 }

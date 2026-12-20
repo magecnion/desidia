@@ -94,9 +94,17 @@ export function programByDate(program: Activity[]): Activity[] {
   return [...program].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
-/** Path segments after the locale: the latest edition lives at /festival/, the others at /festival/[year]/. */
-export function editionSegments(edition: Edition, latest: Edition | undefined): string[] {
-  return edition.year === latest?.year ? ['festival'] : ['festival', String(edition.year)];
+/** Path segments after the locale: every edition, the latest too, lives at /festival/[year]/. */
+export function editionSegments(edition: Edition): string[] {
+  return ['festival', String(edition.year)];
+}
+
+/**
+ * The image on an edition's card: its first identity image or, without one, the first image of a mural
+ * of its year (in catalog order). Undefined when neither exists.
+ */
+export function editionCover(edition: Edition, murals: { year: number; images: { url: string }[] }[]): string | undefined {
+  return edition.identity.images[0] ?? murals.find((mural) => mural.year === edition.year && mural.images.length > 0)?.images[0].url;
 }
 
 /**

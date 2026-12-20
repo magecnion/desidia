@@ -1,23 +1,15 @@
 ---
-import FestivalEdition from '../../../components/FestivalEdition.astro';
+import FestivalOverview from '../../../components/FestivalOverview.astro';
 import { loadCatalog, loadEditions, loadSite } from '../../../catalog';
-import { minimalEdition } from '../../../edition/domain';
 import { locales, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
 }
 
+// The festival itself: its presentation, the map with every mural, the murals by year and a card per edition. Without any
+// edition or mural yet, the page still stands with nothing but the hero.
 const lang = Astro.params.lang as Locale;
-const [{ editions, latest }, catalog, site] = await Promise.all([loadEditions(), loadCatalog(), loadSite()]);
-// Without any edition or mural yet, the page still stands: the current year, with nothing but the hero.
-const edition = latest ?? minimalEdition(new Date().getFullYear());
+const [{ editions }, catalog, site] = await Promise.all([loadEditions(), loadCatalog(), loadSite()]);
 ---
-<FestivalEdition
-  lang={lang}
-  edition={edition}
-  editions={latest ? editions : [edition]}
-  latest={edition}
-  catalog={catalog}
-  festivalDescription={site.festival_description}
-/>
+<FestivalOverview lang={lang} editions={editions} catalog={catalog} festivalDescription={site.festival_description} />

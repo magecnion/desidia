@@ -3,15 +3,15 @@
     "title": "Tomaquetoma",
     "year": 2024,
     "location": {
-      "address": "Calle nosenosnose",
-      "lat": 28,
-      "lng": 29
+      "address": "Calle Tenerife, 27, Argana Baja, Arrecife",
+      "lat": 28.9705,
+      "lng": -13.5589
     },
     "position": {
       "x": 0.5216,
       "y": 0.6846
     },
-    "description": "en un pueblo italiano, al pie de las montañas",
+    "description": "Un juego de palabras convertido en mural: tomates gigantes, manos que dan y manos que reciben. La pieza habla del intercambio entre vecinas y del huerto como lugar de encuentro en el barrio. (Texto de prueba)",
     "artists": [
       "badd6d89-9493-4234-8001-83ac810ab042",
       "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
@@ -26,14 +26,38 @@
       {
         "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.42.png",
         "featured_artists": [
+          "badd6d89-9493-4234-8001-83ac810ab042",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "audios": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus",
+        "featured_artists": [
           "badd6d89-9493-4234-8001-83ac810ab042"
         ]
       }
     ],
-    "audios": [],
-    "videos": []
+    "videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "badd6d89-9493-4234-8001-83ac810ab042"
+        ]
+      }
+    ],
+    "lse_videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "badd6d89-9493-4234-8001-83ac810ab042",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ]
   },
   "en": {
-    "description": ""
+    "description": "A pun turned into a mural: giant tomatoes, hands that give and hands that receive. The piece is about exchange between neighbours and the vegetable garden as a meeting place in the neighbourhood. (Placeholder text)"
   }
 }

@@ -1,7 +1,7 @@
 import { getCollection, getEntry } from 'astro:content';
 import type { Artist, MuralRef } from './artist/domain';
 import type { Site } from './collective/domain';
-import { latestEdition, listEditions, type Edition } from './edition/domain';
+import { listEditions, type Edition } from './edition/domain';
 import { mediaKinds } from './media';
 import type { Mural } from './mural/domain';
 import { compareProjects, type Project } from './project/domain';
@@ -96,11 +96,11 @@ export async function loadProjects(): Promise<Project[]> {
   return entries.map(({ id, data }) => ({ ...data, id })).sort(compareProjects);
 }
 
-export type Editions = { editions: Edition[]; latest: Edition | undefined };
+export type Editions = { editions: Edition[] };
 
 /** Festival editions, newest first: edition entries plus a minimal edition per mural year without one. */
 export async function loadEditions(): Promise<Editions> {
   const [entries, murals] = await Promise.all([getCollection('editions'), getCollection('murals')]);
   const editions = listEditions(entries, murals.map(({ data }) => data.year));
-  return { editions, latest: latestEdition(editions) };
+  return { editions };
 }

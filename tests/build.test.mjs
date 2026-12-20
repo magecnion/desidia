@@ -107,6 +107,7 @@ const page = (root, path) => readFile(join(root, 'dist', path, 'index.html'), 'u
 const collection = html => elements(elements(html, 'ul', 'murals')[0] ?? {}, 'h3').map(text);
 
 const attr = (node, name) => node.attrs.find(a => a.name === name)?.value;
+const sectionIds = html => elements(html, 'section').map(node => attr(node, 'id')).filter(Boolean);
 
 test('/ redirects to /es/ and the CMS is served at /admin/ with the bundled field type after it', async t => {
   const root = await fixture(t);
@@ -139,10 +140,10 @@ test('build escapes names, resolves relations, derives artist murals, and skips 
   const output = build(root);
   assert.match(output, /Mural m1 references unknown artist missing/);
 
-  const festival = await page(root, 'es/festival');
-  assert.deepEqual(items(festival, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
-  assert.deepEqual(collection(festival), ['01Dos', '02Uno']);
-  assert.deepEqual(elements(festival, 'code').map(text), ['a'.repeat(40)]);
+  const edition2020 = await page(root, 'es/festival/2020');
+  assert.deepEqual(items(edition2020, 'artists'), ['Bea', hostile].sort((a, b) => a.localeCompare(b, 'es')));
+  assert.deepEqual(collection(edition2020), ['01Dos', '02Uno']);
+  assert.deepEqual(elements(await page(root, 'es/festival'), 'code').map(text), ['a'.repeat(40)]);
 
   assert.deepEqual(items(await page(root, 'es/murals/m1'), 'artists'), [hostile, 'Bea']);
   // Artist pages show their murals in the same carousel as the festival, keeping the collection numbers.
@@ -202,7 +203,8 @@ test('translated fields fall back to Spanish when English is empty', async t => 
   assert.deepEqual(await bio('en/artists/b'), ['Solo español']);
   assert.deepEqual(elements(await page(root, 'en/murals/m'), 'p', 'description').map(text), ['Descripción']);
   assert.deepEqual(elements(await page(root, 'en/festival'), 'p', 'dialog-description').map(text), ['Descripción']);
-  assert.deepEqual(elements(await page(root, 'es/festival'), 'h2', 'display').map(text), ['Una isla.\nMuchas\nhistorias.', 'En los muros.', 'Quién pinta.']);
+  assert.deepEqual(elements(await page(root, 'es/festival'), 'h2', 'display').map(text), ['Una isla.\nMuchas\nhistorias.', 'En los muros.', 'Cada año,\nnuevos muros.']);
+  assert.deepEqual(elements(await page(root, 'es/festival/2020'), 'h2', 'display').map(text), ['En los muros.', 'Quién pinta.']);
 });
 
 test('festival map has a preview and a dialog per mural, and loads Leaflet only when the map is reached', async t => {
@@ -214,7 +216,8 @@ test('festival map has a preview and a dialog per mural, and loads Leaflet only 
   build(root);
 
   const festival = await page(root, 'en/festival');
-  assert.deepEqual(elements(elements(festival, 'nav', 'festival-nav')[0], 'a').map(node => attr(node, 'href')), ['#map', '#murals', '#artists']);
+  assert.deepEqual(sectionIds(festival), ['map', 'murals', 'editions']);
+  assert.deepEqual(sectionIds(await page(root, 'en/festival/2020')), ['murals', 'artists']);
 
   // The Home sums the map up: the island with each mural as a plain link to its page, and a link to the festival map.
   const home = await page(root, 'en');
@@ -231,7 +234,7 @@ test('festival map has a preview and a dialog per mural, and loads Leaflet only 
 
   // Every trigger is a real link to the mural page, so it still works without JavaScript.
   const triggers = elements(festival, 'a').filter(node => attr(node, 'data-open-mural') === 'm1');
-  assert.ok(triggers.length >= 3);
+  assert.ok(triggers.length >= 1);
   for (const node of triggers) assert.equal(attr(node, 'href'), '/en/murals/m1/');
 
   const [dialog, ...others] = elements(festival, 'dialog', 'mural-dialog');
@@ -290,12 +293,10 @@ test('festival map offers year and artist filters, hidden until the map loads', 
   const options = name => elements(elements(form, 'select').find(node => attr(node, 'name') === name), 'option')
     .map(node => [attr(node, 'value'), text(node)]);
   assert.deepEqual(options('year'), [['', 'All'], ['2023', '2023'], ['2019', '2019']]);
-  // The page is the 2023 edition: its year starts selected, and the count already shows its murals.
-  const selected = elements(form, 'option').filter(node => attr(node, 'selected') !== undefined).map(node => attr(node, 'value'));
-  assert.deepEqual(selected, ['2023']);
-  assert.match(text(elements(festival, 'p', 'map-count')[0]).replace(/\s+/g, ' '), /Showing 01 of 03/);
-  const older = elements(await page(root, 'en/festival/2019'), 'form', 'map-filters')[0];
-  assert.deepEqual(elements(older, 'option').filter(node => attr(node, 'selected') !== undefined).map(node => attr(node, 'value')), ['2019']);
+  // The festival map shows every year: none starts selected, and the count shows every mural.
+  assert.deepEqual(elements(form, 'option').filter(node => attr(node, 'selected') !== undefined), []);
+  assert.match(text(elements(festival, 'p', 'map-count')[0]).replace(/\s+/g, ' '), /Showing 03 of 03/);
+  assert.deepEqual(elements(await page(root, 'en/festival/2019'), 'form', 'map-filters'), [], 'edition pages have no map');
   assert.deepEqual(options('artist'), [['', 'All'], ['b', 'Ana'], ['a', 'Zoe']]);
 
   const previews = elements(festival, 'article', 'map-preview').map(node => [attr(node, 'data-year'), attr(node, 'data-artists')]);
@@ -304,13 +305,14 @@ test('festival map offers year and artist filters, hidden until the map loads', 
 
 test('build supports missing and empty collection directories', async t => {
   const root = await fixture(t);
-  // Without murals the festival keeps its hero and its edition, the current year, but no map, murals or artists.
+  // Without murals or editions the festival keeps its hero, but no map, editions or dialogs.
   const sections = html => elements(html, 'section').map(node => attr(node, 'id')).filter(Boolean);
   build(root);
   const empty = await page(root, 'es/festival');
   assert.deepEqual(sections(empty), []);
-  assert.equal(text(elements(empty, 'h2', 'edition-title')[0]), `Edición ${new Date().getFullYear()}`);
+  assert.equal(elements(empty, 'video', 'hero-video').length, 1);
   assert.deepEqual(elements(empty, 'dialog'), []);
+  await assert.rejects(stat(join(root, 'dist/es/festival', String(new Date().getFullYear()))), { code: 'ENOENT' });
   await content(join(root, 'content'), {});
   for (const file of ['README.md', '.gitkeep']) await writeFile(join(root, 'content/artists', file), 'not JSON');
   build(root);
@@ -325,12 +327,12 @@ test('build uses external content through absolute and relative paths without fa
 
   for (const directory of [external, relative(root, external)]) {
     build(root, directory);
-    const html = await page(root, 'es/festival');
+    const html = await page(root, 'es/festival/2020');
     assert.deepEqual(items(html, 'artists'), ['test <external>']);
     assert.ok(!html.includes('local only'));
   }
   build(root);
-  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), ['local only']);
+  assert.deepEqual(items(await page(root, 'es/festival/2020'), 'artists'), ['local only']);
 });
 
 test('build rejects invalid content paths instead of generating an empty site', async t => {
@@ -423,15 +425,16 @@ test('cached builds switch content roots and clear missing directories', async t
   await mkdir(join(b, 'artists/nested'));
   await writeFile(join(b, 'artists/nested/ignored.json'), '{broken');
   build(root, b);
-  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
+  assert.deepEqual(items(await page(root, 'es/festival/2020'), 'artists'), ['Álvaro', 'ana', 'Zoe']);
   await assert.rejects(stat(join(root, 'dist/es/artists/old')), { code: 'ENOENT' });
   await rm(join(b, 'artists'), { recursive: true });
-  // The mural stays, so its edition keeps an artists section, now empty.
+  // The mural stays, so its edition keeps its murals, but without artists it has no artists tab.
   build(root, b);
-  assert.deepEqual(items(await page(root, 'es/festival'), 'artists'), []);
-  assert.match(await page(root, 'es/festival'), /Todavía no hay artistas\./);
+  const withoutArtists = await page(root, 'es/festival/2020');
+  assert.deepEqual(sectionIds(withoutArtists), ['murals']);
+  assert.deepEqual(elements(withoutArtists, 'section', 'artists-section'), []);
   build(root);
-  assert.deepEqual(elements(await page(root, 'es/festival'), 'section', 'artists-section'), []);
+  await assert.rejects(stat(join(root, 'dist/es/festival/2020')), { code: 'ENOENT' });
 });
 
 test('every page has the main nav, marking its section, and the footer with the socials and the association', async t => {
@@ -463,7 +466,8 @@ test('every page has the main nav, marking its section, and the footer with the 
   assert.deepEqual(await nav('en'), [...links(), ['/es/', 'Español', undefined]]);
   assert.deepEqual(await nav('en/projects'), [...links('projects', 'page'), ['/es/projects/', 'Español', undefined]]);
   assert.deepEqual(await nav('en/festival'), [...links('festival', 'page'), ['/es/festival/', 'Español', undefined]]);
-  // Murals and artists belong to the festival without being its page.
+  // Edition pages, murals and artists belong to the festival without being its page.
+  assert.deepEqual(await nav('en/festival/2020'), [...links('festival', 'true'), ['/es/festival/2020/', 'Español', undefined]]);
   assert.deepEqual(await nav('en/murals/m'), [...links('festival', 'true'), ['/es/murals/m/', 'Español', undefined]]);
   assert.deepEqual(await nav('en/artists/a'), [...links('festival', 'true'), ['/es/artists/a/', 'Español', undefined]]);
 
@@ -488,58 +492,76 @@ test('every page has the main nav, marking its section, and the footer with the 
 const selector = html => elements(elements(html, 'nav', 'edition-selector')[0] ?? {}, 'a')
   .map(node => [attr(node, 'href'), text(node), attr(node, 'aria-current')]);
 const canonical = html => elements(html, 'link').filter(node => attr(node, 'rel') === 'canonical').map(node => attr(node, 'href'));
-const sectionIds = html => elements(html, 'section').map(node => attr(node, 'id')).filter(Boolean);
+/** The edition cards on /festival/: [href, year, count]. */
+const cards = html => elements(elements(html, 'ul', 'editions')[0] ?? {}, 'a', 'edition-card').map(node => [
+  attr(node, 'href'),
+  text(elements(node, 'span', 'edition-year')[0]),
+  text(elements(node, 'span', 'edition-count')[0]).replace(/\s*↗$/, ''),
+]);
+const cover = node => attr(elements(node, 'img')[0] ?? { attrs: [] }, 'src');
 
-test('/festival/ shows the newest edition, every edition has its year page, and a new year takes over /festival/', async t => {
+test('/festival/ shows the map and a card per edition; every edition, the latest too, has its own year page', async t => {
   const root = await fixture(t);
   await content(join(root, 'content'), {
     artists: { 'a.json': artist('Ana'), 'b.json': artist('Bea'), 'c.json': artist('Cris') },
     murals: {
-      'm1.json': mural('Uno', ['a'], { es: { year: 2024 } }),
+      'm1.json': mural('Uno', ['a'], { es: { year: 2024, images: [{ url: 'https://pub-x.r2.dev/uno.jpg', featured_artists: ['a'] }] } }),
       'm2.json': mural('Dos', ['a', 'b'], { es: { year: 2025 } }),
       'm3.json': mural('Tres', ['c'], { es: { year: 2025 } }),
     },
-    editions: { '2026.json': edition(2026) },
+    editions: { '2026.json': edition(2026, { identity: { images: ['https://pub-x.r2.dev/cartel-2026.jpg'] } }) },
   });
   build(root);
 
-  const latest = await page(root, 'es/festival');
-  assert.equal(text(elements(latest, 'h2', 'edition-title')[0]), 'Edición 2026');
-  assert.deepEqual(selector(latest), [
-    ['/es/festival/', '2026', 'page'],
-    ['/es/festival/2025/', '2025', undefined],
-    ['/es/festival/2024/', '2024', undefined],
+  // The festival page: the map with every mural, the murals by year, then the editions, newest first, each linking to its page.
+  const festival = await page(root, 'es/festival');
+  assert.deepEqual(sectionIds(festival), ['map', 'murals', 'editions']);
+  assert.deepEqual(cards(festival), [
+    ['/es/festival/2026/', '2026', '00 murales'],
+    ['/es/festival/2025/', '2025', '02 murales'],
+    ['/es/festival/2024/', '2024', '01 mural'],
   ]);
+  // The cover is the identity image, else a mural of the year, else just the year.
+  assert.deepEqual(elements(festival, 'a', 'edition-card').map(cover), ['https://pub-x.r2.dev/cartel-2026.jpg', undefined, 'https://pub-x.r2.dev/uno.jpg']);
+  assert.deepEqual(elements(festival, 'article', 'map-preview').map(node => attr(node, 'data-year')).sort(), ['2024', '2025', '2025']);
+  assert.equal(elements(festival, 'dialog', 'mural-dialog').length, 3, 'every marker on the map opens its dialog');
+  // Every mural, from every edition, with a tab per year (newest first) to filter them.
+  assert.deepEqual(collection(festival), ['01Dos', '02Tres', '03Uno']);
+  assert.deepEqual(elements(festival, 'button').filter(node => attr(node, 'role') === 'tab').map(text), ['Todos', '2025', '2024']);
+  assert.deepEqual(elements(festival, 'nav', 'edition-selector'), []);
+
+  // The latest edition has its own page and is no copy of /festival/.
+  const latest = await page(root, 'en/festival/2026');
   assert.deepEqual(canonical(latest), []);
-  // 2026 has an entry but no murals: no map, murals or artists, and no mural dialogs either.
-  assert.deepEqual(sectionIds(latest), []);
+  assert.equal(text(elements(latest, 'h1', 'edition-title')[0]), 'Edition 2026');
+  assert.equal(attr(elements(latest, 'a', 'back')[0], 'href'), '/en/festival/');
+  assert.deepEqual(sectionIds(latest), ['identity']);
   assert.deepEqual(elements(latest, 'dialog'), []);
 
-  // The latest edition's year page duplicates /festival/ and says so.
-  const latestYear = await page(root, 'en/festival/2026');
-  assert.deepEqual(canonical(latestYear), ['/en/festival/']);
-  assert.equal(selector(latestYear)[0][2], 'page');
-
-  // An older edition lists only its murals and the artists of those murals; the map keeps every mural.
+  // An edition lists only its murals and the artists of those murals, and opens only their dialogs.
   const older = await page(root, 'es/festival/2025');
-  assert.deepEqual(canonical(older), []);
   assert.match(text(elements(older, 'title')[0]), /Festival Desidia 2025/);
-  assert.deepEqual(selector(older).map(([, year, current]) => [year, current]), [['2026', undefined], ['2025', 'page'], ['2024', undefined]]);
-  assert.deepEqual(sectionIds(older), ['map', 'murals', 'artists']);
+  assert.deepEqual(selector(older), [
+    ['/es/festival/2026/', '2026', undefined],
+    ['/es/festival/2025/', '2025', 'page'],
+    ['/es/festival/2024/', '2024', undefined],
+  ]);
+  assert.deepEqual(sectionIds(older), ['murals', 'artists']);
+  // The years are the only tabs: the whole edition shows in one view, with no section tabs.
+  assert.deepEqual(elements(older, 'nav').map(node => attr(node, 'class')).filter(name => name !== 'site-nav'), ['edition-selector']);
   assert.deepEqual(collection(older), ['01Dos', '02Tres']);
   assert.deepEqual(items(older, 'artists'), ['Ana', 'Bea', 'Cris']);
-  assert.deepEqual(elements(older, 'article', 'map-preview').map(node => attr(node, 'data-year')).sort(), ['2024', '2025', '2025']);
-  assert.equal(elements(older, 'dialog', 'mural-dialog').length, 3, 'every marker on the map opens its dialog');
+  assert.deepEqual(elements(older, 'dialog', 'mural-dialog').map(node => attr(node, 'id')), ['mural-m2', 'mural-m3']);
+  assert.deepEqual(elements(older, 'article', 'map-preview'), [], 'the map stays on /festival/');
   assert.deepEqual(items(await page(root, 'en/festival/2024'), 'artists'), ['Ana']);
   assert.deepEqual(collection(await page(root, 'en/festival/2024')), ['03Uno']);
   await assert.rejects(stat(join(root, 'dist/es/festival/2023')), { code: 'ENOENT' });
 
-  // A 2027 entry becomes the festival page without touching code.
+  // A 2027 entry gets its card and its page without touching code.
   await writeFile(join(root, 'content/editions/2027.json'), edition(2027));
   build(root);
-  assert.equal(text(elements(await page(root, 'es/festival'), 'h2', 'edition-title')[0]), 'Edición 2027');
-  assert.deepEqual(canonical(await page(root, 'es/festival/2026')), []);
-  assert.deepEqual(canonical(await page(root, 'es/festival/2027')), ['/es/festival/']);
+  assert.deepEqual(cards(await page(root, 'es/festival'))[0], ['/es/festival/2027/', '2027', '00 murales']);
+  assert.match(text(elements(await page(root, 'es/festival/2027'), 'p', 'empty-edition')[0]), /Todavía no hay contenido/);
 });
 
 test('the festival description comes from site, localized with a Spanish fallback', async t => {
@@ -585,9 +607,8 @@ test('edition sections show identity, team, program and sponsors only when the e
   });
   build(root);
 
-  const es = await page(root, 'es/festival');
+  const es = await page(root, 'es/festival/2025');
   assert.deepEqual(sectionIds(es), ['identity', 'team', 'program', 'sponsors']);
-  assert.deepEqual(elements(elements(es, 'nav', 'festival-nav')[0], 'a').map(node => attr(node, 'href')), ['#identity', '#team', '#program', '#sponsors']);
   assert.deepEqual(elements(es, 'p', 'identity-text').map(text), ['Cartel de Ana.']);
   assert.deepEqual(elements(elements(es, 'ul', 'identity-images')[0], 'img').map(node => attr(node, 'src')), ['https://pub-x.r2.dev/cartel.jpg']);
   assert.deepEqual(items(es, 'edition-team').map(item => item.replace(/\s+/g, ' ').trim()), ['Ana Comisaria', 'Bea Producción']);
@@ -597,7 +618,7 @@ test('edition sections show identity, team, program and sponsors only when the e
   assert.deepEqual(activities(es), ['Taller', 'Concierto', 'Ruta']);
   assert.deepEqual(elements(es, 'time').map(node => attr(node, 'datetime')), ['2025-05-10T09:00', '2025-05-10T18:30', '2025-05-11T10:00']);
   assert.deepEqual(elements(es, 'a', 'program-pdf'), []);
-  const en = await page(root, 'en/festival');
+  const en = await page(root, 'en/festival/2025');
   assert.deepEqual(activities(en), ['Workshop', 'Concierto', 'Walk'], 'an empty translation falls back to Spanish');
   assert.deepEqual(elements(en, 'p', 'identity-text').map(text), ['Poster by Ana.']);
   assert.deepEqual(items(en, 'edition-team').map(item => item.replace(/\s+/g, ' ').trim()), ['Ana Curator', 'Bea Producción']);
@@ -624,7 +645,7 @@ test('edition sections show identity, team, program and sponsors only when the e
   // Nothing: no section, and no empty heading left behind.
   const nothing = await page(root, 'es/festival/2023');
   assert.deepEqual(sectionIds(nothing), []);
-  assert.deepEqual(elements(nothing, 'nav', 'festival-nav'), []);
+  assert.deepEqual(selector(nothing).map(([, year, current]) => [year, current]), [['2025', undefined], ['2024', undefined], ['2023', 'page']]);
   assert.ok(!/Programa|Patrocinadores|Equipo|Identidad visual/.test(text(elements(nothing, 'main')[0])));
 });
 

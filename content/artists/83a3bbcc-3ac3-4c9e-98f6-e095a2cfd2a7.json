@@ -3,7 +3,8 @@
     "name": "Juin",
     "bio": "JUIN es un artista multidisciplinar centrado en el muralismo, la pintura abstracta y la ilustración. Su obra explora el cuerpo y los estados emocionales a través del color y un trazo gestual, combinando lo íntimo y lo social desde una mirada crítica y poética. Cofundador del Colectivo Desidia, impulsa proyectos colaborativos que aportan al desarrollo cultural de Lanzarote.",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
     ],
     "audios": [
       "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus"
@@ -13,12 +14,16 @@
     ],
     "links": [
       {
-        "platform": "instagram",
+        "platform": "Instagram",
         "url": "https://www.instagram.com/juinartist/"
+      },
+      {
+        "platform": "Web",
+        "url": "https://example.com/juin"
       }
     ]
   },
   "en": {
-    "bio": ""
+    "bio": "JUIN is a multidisciplinary artist focused on muralism, abstract painting and illustration. His work explores the body and emotional states through colour and gestural strokes, combining the intimate and the social from a critical, poetic perspective. A co-founder of Colectivo Desidia, he drives collaborative projects that contribute to Lanzarote's cultural development."
   }
 }
