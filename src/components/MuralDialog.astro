@@ -31,6 +31,13 @@ const image = mural.images[0];
       ))}
     </p>
     {description && <p class="dialog-description justify">{description}</p>}
+    {mural.lse_videos.length > 0 && (
+      <section class="dialog-lse" aria-labelledby={`mural-${mural.id}-lse`}>
+        <h3 id={`mural-${mural.id}-lse`} class="label">{t.lseVideo}</h3>
+        {/* The page renders a dialog per mural: no video loads until one is played. */}
+        {mural.lse_videos.map(({ url }) => <video controls preload="none" src={url} aria-label={`${t.lseVideo}: ${mural.title}`}></video>)}
+      </section>
+    )}
     <div class="dialog-links">
       <a href={localePath(lang, 'murals', mural.id)}>{t.viewMural} ↗</a>
       <a href={mapUrl(mural.location)}>{t.openMap} ↗</a>
@@ -77,6 +84,9 @@ const image = mural.images[0];
   }
   .dialog-title::before { content: none; }
   .dialog-description { color: var(--color-muted); }
+  .dialog-lse { margin-block: var(--space-3); }
+  .dialog-lse h3 { margin: 0 0 var(--space-2); font-size: var(--text-xs); }
+  .dialog-lse video { width: 100%; max-height: 50svh; background: var(--color-surface); }
   .dialog-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
   @media (max-width: 40rem) {
     .dialog-body { padding: var(--space-3); }

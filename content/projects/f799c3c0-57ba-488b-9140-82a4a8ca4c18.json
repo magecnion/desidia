@@ -1,0 +1,19 @@
+{
+  "es": {
+    "title": "Mural de residuos por el Día de los Océanos",
+    "year": 2025,
+    "place": "Lanzarote",
+    "credits": "Asociación Cultural Ars Magna",
+    "images": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.01.03.png"
+    ],
+    "description": "Mural creado con residuos recogidos en las playas de Lanzarote para el Día Mundial de los Océanos. Redes, plásticos y tapones se convirtieron en un fondo marino que invita a pensar en lo que devolvemos al mar. (Texto de prueba)",
+    "order": 5
+  },
+  "en": {
+    "title": "Waste mural for World Oceans Day",
+    "credits": "Asociación Cultural Ars Magna",
+    "description": "A mural made from waste collected on Lanzarote's beaches for World Oceans Day. Nets, plastics and bottle caps became a seabed that invites us to think about what we give back to the sea. (Placeholder text)"
+  }
+}

@@ -172,3 +172,191 @@ collections:
         fields:
           - { name: url, label: Video, widget: file, accept: video/* }
           - *featured_artists
+      # Videos in Spanish Sign Language (LSE), shown apart from the other videos.
+      - name: lse_videos
+        label: Vídeo LSE
+        label_singular: Vídeo LSE
+        widget: list
+        required: false
+        thumbnail: url
+        summary: "{{featured_artists}}"
+        fields:
+          - { name: url, label: Vídeo LSE, widget: file, accept: video/* }
+          - *featured_artists
+  - name: projects
+    label: Projects
+    label_singular: Project
+    folder: content/projects
+    create: true
+    delete: true
+    format: json
+    extension: json
+    identifier_field: title
+    slug: "{{uuid}}"
+    i18n: true
+    sortable_fields: [order, year, title]
+    fields:
+      - name: title
+        label: Title
+        widget: string
+        i18n: true
+      - name: year
+        label: Year
+        widget: number
+        value_type: int
+      - name: place
+        label: Place
+        widget: string
+        hint: The island, for example Lanzarote.
+      - name: credits
+        label: Credits
+        widget: string
+        i18n: true
+        required: false
+        hint: Artists or partner organisations, as free text.
+      - name: images
+        label: Images
+        widget: image
+        multiple: true
+        hint: At least one. The first one is used in the home carousel.
+      - name: description
+        label: Description
+        widget: text
+        i18n: true
+      - name: order
+        label: Order
+        widget: number
+        value_type: int
+        required: false
+        hint: Lower numbers go first, in the Projects page and the home carousel. Same order sorts newest year first; empty goes last.
+  - name: editions
+    label: Festival editions
+    label_singular: Edition
+    folder: content/editions
+    create: true
+    delete: true
+    format: json
+    extension: json
+    identifier_field: year
+    slug: "{{year}}"
+    i18n: true
+    sortable_fields: [year]
+    description: >-
+      One edition per year. The highest year is the one shown in Festival Desidia.
+      Murals belong to the edition of their year.
+    fields:
+      - name: year
+        label: Year
+        widget: number
+        value_type: int
+        unique: true
+      - name: identity
+        label: Visual identity
+        widget: object
+        i18n: true
+        required: false
+        fields:
+          - { name: images, label: Images, widget: image, multiple: true, required: false, i18n: duplicate }
+          - { name: text, label: Text, widget: text, required: false, i18n: true }
+      - name: team
+        label: Team
+        label_singular: Collaborator
+        widget: list
+        i18n: true
+        required: false
+        summary: "{{name}} · {{role}}"
+        fields:
+          - { name: name, label: Name, widget: string, i18n: duplicate }
+          - { name: role, label: Role, widget: string, i18n: true }
+      - name: program
+        label: Programme
+        label_singular: Activity
+        widget: list
+        i18n: true
+        required: false
+        summary: "{{date}} {{time}} · {{title}}"
+        fields:
+          - { name: date, label: Date, widget: datetime, time_format: false, format: YYYY-MM-DD, i18n: duplicate }
+          - name: time
+            label: Time
+            widget: string
+            required: false
+            i18n: duplicate
+            pattern: ['^([01]\d|2[0-3]):[0-5]\d$', 'Use HH:MM, for example 18:30']
+          - { name: title, label: Title, widget: string, i18n: true }
+          - { name: place, label: Place, widget: string, required: false, i18n: duplicate }
+          - { name: description, label: Description, widget: text, required: false, i18n: true }
+      - name: program_pdf
+        label: Programme PDF
+        widget: file
+        accept: application/pdf
+        required: false
+      - name: sponsors
+        label: Sponsors
+        label_singular: Sponsor
+        widget: list
+        required: false
+        thumbnail: logo
+        summary: "{{name}}"
+        fields:
+          - { name: name, label: Name, widget: string }
+          - { name: logo, label: Logo, widget: image }
+          - { name: url, label: Website, widget: string, type: url, required: false }
+  - name: site
+    label: Collective
+    # Needed on the collection too: with i18n only on the file, Sveltia saves the fields at the root instead of under es/en.
+    i18n: true
+    files:
+      - name: site
+        label: Texts and data
+        file: content/site.json
+        format: json
+        i18n: true
+        fields:
+          - { name: bio_short, label: Short bio (Home), widget: text, i18n: true, required: false }
+          - { name: bio_long, label: Long bio (About us), widget: text, i18n: true, required: false, hint: Separate paragraphs with a blank line. }
+          - { name: festival_description, label: Festival description, widget: text, i18n: true, required: false }
+          - { name: festival_image, label: Festival image (Home carousel), widget: image, required: false }
+          - { name: projects_description, label: Projects description, widget: text, i18n: true, required: false }
+          - { name: objectives, label: Goals, widget: text, i18n: true, required: false }
+          - name: team
+            label: Permanent team
+            label_singular: Member
+            widget: list
+            i18n: true
+            required: false
+            thumbnail: photo
+            summary: "{{name}} · {{role}}"
+            fields:
+              - { name: name, label: Name, widget: string, i18n: duplicate }
+              - { name: role, label: Role, widget: string, i18n: true }
+              - { name: photo, label: Photo, widget: image, i18n: duplicate }
+          - name: socials
+            label: Social media
+            label_singular: Network
+            widget: list
+            required: false
+            summary: "{{platform}}"
+            fields:
+              - { name: platform, label: Platform, widget: string, hint: For example Instagram. }
+              - { name: url, label: URL, widget: string, type: url }
+          - name: call
+            label: Open call
+            widget: object
+            i18n: true
+            required: false
+            hint: The home carousel shows it only when active and with a PDF or a link. If both are set, the PDF wins.
+            fields:
+              - { name: active, label: Active, widget: boolean, default: false, i18n: duplicate }
+              - { name: title, label: Title, widget: string, i18n: true }
+              - { name: text, label: Text, widget: text, required: false, i18n: true }
+              - { name: image, label: Image, widget: image, required: false, i18n: duplicate }
+              - { name: file, label: Guidelines (PDF), widget: file, accept: application/pdf, required: false, i18n: duplicate }
+              - { name: url, label: External link, widget: string, type: url, required: false, i18n: duplicate }
+          - name: association
+            label: Association
+            widget: object
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: cif, label: CIF, widget: string }
+          - { name: email, label: Contact email, widget: string, type: email }

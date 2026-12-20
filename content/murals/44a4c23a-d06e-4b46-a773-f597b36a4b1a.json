@@ -3,15 +3,15 @@
     "title": "Bajo el sol",
     "year": 2024,
     "location": {
-      "address": "Calle Jose Mesa y lopez",
-      "lat": 29,
-      "lng": 23
+      "address": "Calle José Mesa y López, 14, Argana Baja, Arrecife",
+      "lat": 28.9712,
+      "lng": -13.5571
     },
     "position": {
       "x": 0.6485,
       "y": 0.7238
     },
-    "description": "",
+    "description": "Una figura recostada se funde con el paisaje de jable y volcán bajo un sol que no da tregua. JUIN reflexiona sobre el calor, el descanso y el derecho a parar en una isla que vive del turismo. (Texto de prueba)",
     "artists": [
       "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
     ],
@@ -23,8 +23,23 @@
         ]
       }
     ],
-    "audios": [],
+    "audios": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus",
+        "featured_artists": [
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
     "videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "lse_videos": [
       {
         "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
         "featured_artists": [
@@ -34,6 +49,6 @@
     ]
   },
   "en": {
-    "description": ""
+    "description": "A reclining figure melts into the sand and volcano landscape under a relentless sun. JUIN reflects on heat, rest and the right to stop on an island that lives off tourism. (Placeholder text)"
   }
 }

@@ -1,12 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Carousel from '../../components/Carousel.astro';
-import MuralCollection from '../../components/MuralCollection.astro';
-import MuralDialog from '../../components/MuralDialog.astro';
-import MuralMap from '../../components/MuralMap.astro';
-import { loadCatalog } from '../../catalog';
-import { localePath, locales, ui, type Locale } from '../../i18n';
+import { loadCatalog, loadProjects, loadSite } from '../../catalog';
+import { homeSlides } from '../../home/slides';
+import { islandIllustration } from '../../map/illustration';
 import { muralNumber } from '../../mural/domain';
+import { localePath, localize, locales, ui, type Locale } from '../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
@@ -14,212 +13,314 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const t = ui[lang];
-const { murals, artists } = await loadCatalog();
-const entries = murals.map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }));
-// The hero's featured card shows the first mural with a photo.
-const featured = entries.find(({ mural }) => mural.images.length > 0);
-const total = muralNumber(murals.length - 1);
+const [site, projects, catalog] = await Promise.all([loadSite(), loadProjects(), loadCatalog()]);
+
+type Card = {
+  kind: string;
+  title: string;
+  image?: string;
+  href: string;
+  cta: string;
+  /** External links open in a new tab; PDFs download. */
+  target?: 'external' | 'download';
+};
+const slides: Card[] = homeSlides(site, projects).map((slide): Card => {
+  switch (slide.kind) {
+    case 'festival':
+      return { kind: slide.kind, title: t.festival, image: slide.image, href: localePath(lang, 'festival'), cta: t.seeFestival };
+    case 'call':
+      return {
+        kind: slide.kind,
+        title: localize(slide.title, lang) ?? t.call,
+        image: slide.image,
+        href: slide.link.href,
+        cta: slide.link.kind === 'file' ? t.downloadCall : t.openCall,
+        target: slide.link.kind === 'file' ? 'download' : 'external',
+      };
+    case 'project':
+      return { kind: slide.kind, title: localize(slide.title, lang) ?? '', image: slide.image, href: `${localePath(lang, 'projects')}#${slide.id}`, cta: t.seeProject };
+  }
+});
+const bio = localize(site.bio_short, lang);
+// Numbered over the whole collection, as on the festival map, so a mural keeps its number everywhere.
+const festivalText = localize(site.festival_description, lang);
+const muralEntries = catalog.murals.map((mural, index) => ({ mural, number: muralNumber(index) }));
+const projectLinks = projects.map((project) => ({
+  title: localize(project.title, lang) ?? '',
+  year: project.year,
+  href: `${localePath(lang, 'projects')}#${project.id}`,
+}));
 ---
-<Layout lang={lang} title="Desidia">
-  <section slot="hero" class="hero" aria-labelledby="hero-title">
-    {/* Plays once, muted, then fades to the hero's black (see script). Its own background is pure black too. */}
-    <video class="hero-video" src="/media/hero-mural.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
-    <h1 id="hero-title" class="hero-wordmark"><img src="/desidia-logo.svg" alt="Desidia" width="520" height="230"></h1>
-    <div class="hero-bottom">
-      <div class="hero-intro">
-        <span class="label">{t.heroLabel}</span>
-        <p class="justify">{t.heroIntro}</p>
+<Layout lang={lang} title={t.collective}>
+  <section slot="hero" class="featured-slides" aria-label={t.featured}>
+    <h1 class="visually-hidden">{t.collective}</h1>
+    <Carousel lang={lang} label={t.featured} class="slides" perView={[1, 1, 1]} controls="overlay">
+      {slides.map((slide, index) => (
+        <li class="slide" data-slide={slide.kind} role="group" aria-roledescription={t.slide} aria-label={`${index + 1} / ${slides.length}: ${slide.title}`}>
+          {/* The whole slide is the link: the image with only its title over it. */}
+          <a class="slide-link" href={slide.href}
+            target={slide.target === 'external' ? '_blank' : undefined}
+            rel={slide.target === 'external' ? 'noopener' : undefined}
+            download={slide.target === 'download' ? '' : undefined}
+            aria-label={slide.target === 'external' ? `${slide.cta}: ${slide.title} (${t.newTab})` : `${slide.cta}: ${slide.title}`}>
+            {slide.image
+              ? <img src={slide.image} alt={slide.title} loading={index === 0 ? 'eager' : 'lazy'}>
+              : <img class="slide-placeholder" src="/desidia-logo.svg" alt={slide.title} width="520" height="230">}
+            <h2 class="slide-title display">{slide.title}</h2>
+          </a>
+        </li>
+      ))}
+    </Carousel>
+  </section>
+
+  {bio && (
+    <section class="home-bio" aria-labelledby="bio-title">
+      <div class="bio-heading">
+        <p class="label">{t.collective}</p>
+        <h2 id="bio-title" class="display" data-justify-reveal>{t.bioHeadline}</h2>
       </div>
-      <a class="scroll-cue" href="#map">{t.exploreIsland} <span aria-hidden="true">↓</span></a>
-      {featured && (
-        <a class="featured" href={featured.href} data-open-mural={featured.mural.id}>
-          <img src={featured.mural.images[0].url} alt="" width="98" height="83">
-          <span class="featured-copy">
-            <span class="label">{t.onTheWalls}</span>
-            <span>{featured.mural.title}<br>{featured.mural.location.address} ↗</span>
-          </span>
-        </a>
-      )}
-    </div>
+      <div class="bio-body">
+        <p class="bio-text" data-justify-reveal>{bio}</p>
+        <a class="bio-more" href={localePath(lang, 'about')}>{t.moreAbout} <span aria-hidden="true">↳</span></a>
+      </div>
+    </section>
+  )}
+
+  <section class="home-definition frame is-boxed" aria-labelledby="definition-title">
+    <h2 id="definition-title" class="visually-hidden">{t.definition}</h2>
+    <p class="definition">
+      <dfn lang="es">Desidia.</dfn>{' '}
+      <span class="definition-origin">{t.definitionOrigin} <i lang="la">desidia</i>.</span>{' '}
+      <abbr class="muted">{t.definitionGrammar}</abbr>{' '}
+      <span>{t.definitionMeaning}</span>
+    </p>
   </section>
 
-  <section id="map" class="map-section" aria-labelledby="map-title">
-    <div class="topline"><span class="label">{t.mapLabel}</span><span>[01 — {total}]</span></div>
-    <MuralMap lang={lang} entries={entries} />
-  </section>
+  {muralEntries.length > 0 && (
+    <section class="home-map" aria-labelledby="home-map-title">
+      <div class="home-map-heading">
+        <p class="label">{t.festival}</p>
+        <h2 id="home-map-title" class="home-map-title display" data-justify-reveal>{t.discoverFestival}</h2>
+      </div>
+      {festivalText && <p class="home-map-text" data-justify-reveal>{festivalText}</p>}
+      <div class="home-map-meta">
+        <p class="home-map-count"><strong>{muralNumber(muralEntries.length - 1)}</strong> {t.murals}</p>
+        <a class="home-map-more" href={`${localePath(lang, 'festival')}#map`}>{t.seeFestivalMap} <span aria-hidden="true">↳</span></a>
+      </div>
+      <div class="home-map-island">
+        <img src={islandIllustration.url} alt="" width={islandIllustration.width} height={islandIllustration.height} loading="lazy"
+          style={`--ratio: ${islandIllustration.width} / ${islandIllustration.height}`}>
+      </div>
+    </section>
+  )}
 
-  <section id="murals" class="collection" aria-labelledby="murals-title">
-    <div class="topline"><span class="label">{t.collectionLabel}</span><span>{t.collectionNote}</span></div>
-    <div class="collection-heading">
-      <h2 id="murals-title" class="display">{t.collectionHeading}</h2>
-      <span>Lanzarote / {total} {t.murals}</span>
-    </div>
-    <MuralCollection lang={lang} entries={entries} id="murals-carousel" />
-  </section>
-
-  <section id="artists" class="artists-section" aria-labelledby="artists-title">
-    <div class="topline"><span class="label">{t.artists}</span><span class="bracket">{String(artists.length).padStart(2, '0')}</span></div>
-    <h2 id="artists-title" class="display">{t.artistsHeading}</h2>
-    {artists.length ? (
-      <Carousel lang={lang} label={t.artists} class="artists" perView={[4, 3, 1.6]}>
-        {artists.map((artist) => (
-          <li>
-            <a class="artist-card" href={localePath(lang, 'artists', artist.id)}>
-              <span class="artist-photo">{artist.images[0] && <img src={artist.images[0].url} alt="" loading="lazy">}</span>
-              <span class="artist-name">{artist.name}</span>
-            </a>
-          </li>
+  {projectLinks.length > 0 && (
+    <section class="home-projects" aria-labelledby="home-projects-title">
+      <h2 id="home-projects-title">{t.homeProjects}</h2>
+      <ul class="home-projects-list">
+        {projectLinks.map((project) => (
+          <li><a href={project.href}><span>{project.title} – {project.year}</span> <span aria-hidden="true">↳</span></a></li>
         ))}
-      </Carousel>
-    ) : <p>{t.noArtists}</p>}
-  </section>
-
-  {entries.map(({ mural, number }) => <MuralDialog lang={lang} mural={mural} number={number} />)}
+      </ul>
+    </section>
+  )}
 </Layout>
 
 <style>
-  /* ---------- Hero ---------- */
-  .hero {
+  /* The carousel is the page's hero: edge to edge above `main`, with the fixed header laid over it. */
+  .featured-slides { position: relative; }
+  .slide-link {
     position: relative;
-    height: 94svh;
-    min-height: 40rem;
+    display: block;
+    /* The hero fills the screen; the fixed header sits over its top. */
+    height: 100svh;
     overflow: hidden;
+    background: var(--color-shade);
     color: var(--color-on-photo);
-    /* Pure black, matching the video's background, so its edges never show. */
-    background: #000;
+    text-decoration: none;
   }
-  /* Sized to the video's own aspect so the mask fades its edges (the scan reaches them) into the black. */
-  .hero-video {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    height: 100%;
-    max-width: 100%;
-    aspect-ratio: 506 / 418;
-    object-fit: cover;
-    mask-image: radial-gradient(closest-side, #000 65%, transparent);
-    transition: opacity 1.2s ease;
-  }
-  .hero-video.is-done { opacity: 0; }
-  /* Narrower than the video (portrait screens): fit the width instead of cropping and enlarging it. */
-  @media (max-aspect-ratio: 506 / 418) {
-    .hero-video { width: 100%; height: auto; }
-  }
-  .hero::after {
+  .slide-link img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .slide-link .slide-placeholder { object-fit: contain; padding: 10% 25%; filter: brightness(0) invert(1); opacity: 0.25; }
+  /* Shades from the bottom and the top keep the title and the header over it readable on any photo. */
+  .slide-link::after {
     content: '';
     position: absolute;
     inset: 0;
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 50%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0) 25%);
     pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-shade) 24%, transparent),
-      transparent 45%,
-      color-mix(in srgb, var(--color-shade) 65%, transparent)
-    );
   }
-  .hero-wordmark {
+  .slide-title {
     position: absolute;
     z-index: 1;
-    left: 50%;
-    top: 40%;
-    width: min(46rem, 82vw);
-    margin: 0;
-    transform: translate(-50%, -50%);
+    /* Sits well clear of the carousel's controls along the bottom edge (same offset as theirs, plus their height and a gap). */
+    inset: auto var(--space-5) calc(clamp(var(--space-4), 6svh, var(--space-5)) + 2.5rem + var(--space-5));
+    max-width: 24ch;
+    font-size: clamp(1.75rem, 4vw, 3.5rem);
+    color: inherit;
   }
-  .hero-wordmark img { width: 100%; height: auto; filter: brightness(0) invert(1); }
-  .hero-bottom {
-    position: absolute;
-    z-index: 2;
-    inset: auto var(--page-inset) var(--space-4);
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: var(--space-4);
-    font-size: var(--text-xs);
-  }
-  .hero-intro { width: 18rem; }
-  .hero-intro p { margin: var(--space-3) 0 0; }
-  .scroll-cue { display: flex; gap: var(--space-3); padding-bottom: var(--space-1); }
-  .scroll-cue span { font-size: var(--text-md); line-height: 1; }
-  .featured {
-    display: flex;
-    gap: var(--space-3);
-    width: 17.5rem;
-    padding: 0.625rem;
-    background: color-mix(in srgb, var(--color-shade) 45%, transparent);
-    transition: background-color 0.2s ease;
-  }
-  .featured:hover, .featured:focus-visible {
-    text-decoration: none;
-    background: color-mix(in srgb, var(--color-shade) 65%, transparent);
-  }
-  .featured img { width: 6rem; height: 5.25rem; object-fit: cover; flex-shrink: 0; }
-  .featured-copy { display: flex; flex-direction: column; justify-content: space-between; padding-block: 0.125rem; }
+  .slide-link:hover img { transform: scale(1.02); }
+  .slide-link:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 
-  /* ---------- Sections ---------- */
-  .map-section, .collection, .artists-section { padding-top: var(--space-4); }
-  .map-section { padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-line); }
-  .collection-heading {
+  /* The definition, centred under the carousel in a boxed frame that just wraps it. */
+  .home-definition {
+    width: fit-content;
+    max-width: 100%;
+    margin: var(--space-5) auto;
+    padding: var(--space-4) var(--space-5);
+  }
+  .definition {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    text-align: center;
+  }
+  .definition dfn {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: normal;
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+  .definition i { text-transform: none; }
+  .definition abbr { text-decoration: none; }
+
+  /* The short bio: label and big justified headline on the left, the justified text lower on the right. */
+  /* The sections under the carousel keep to a narrower centred column, with a generous gap between them. */
+  .home-bio, .home-map, .home-projects {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    margin-block: clamp(var(--space-5), 11vw, 11rem);
+  }
+  .home-bio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4) var(--space-6);
+  }
+  .bio-heading { display: flex; flex-direction: column; gap: var(--space-3); }
+  .bio-heading .label { margin: 0; font-size: var(--text-xs); }
+  .bio-heading h2 {
+    text-align: justify;
+    text-align-last: left;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+  .bio-body {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+  }
+  .bio-text {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.35;
+    text-align: justify;
+    text-align-last: left;
+  }
+  .bio-more { font-size: var(--text-sm); text-decoration: none; }
+  .bio-more:hover { opacity: 0.65; }
+
+  /*
+    The festival in two columns, 40 / 60: the label, the big justified title, the text and the mural count on the
+    left; the island on the right.
+  */
+  .home-map {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      'heading island'
+      'text    island'
+      'meta    island';
+    grid-template-rows: auto auto 1fr;
+    gap: var(--space-4) var(--space-5);
+    align-items: start;
+  }
+  .home-map-heading { grid-area: heading; display: flex; flex-direction: column; gap: var(--space-3); }
+  .home-map-heading .label { margin: 0; font-size: var(--text-xs); }
+  .home-map-title {
+    margin: 0;
+    text-align: justify;
+    text-align-last: left;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+  .home-map-island { grid-area: island; }
+  /* The island alone, without the murals; the height is capped through the width so the drawing keeps its ratio. */
+  .home-map-island img { display: block; width: 100%; height: auto; max-width: calc(min(90svh, 54rem) * var(--ratio)); margin-inline: auto; }
+  .home-map-meta { grid-area: meta; display: flex; flex-direction: column; align-items: start; gap: var(--space-2); }
+  .home-map-count { display: flex; align-items: baseline; gap: 0.5em; margin: 0; font-size: var(--text-sm); }
+  .home-map-count strong {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+  .home-map-more { font-size: var(--text-sm); text-decoration: none; }
+  .home-map-more:hover { opacity: 0.65; }
+  .home-map-text {
+    grid-area: text;
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.4;
+    text-align: justify;
+    text-align-last: left;
+  }
+
+  /* Every project as a ruled list: the ■ label on the left, the titles with their arrow on the right. */
+  .home-projects {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+    gap: var(--space-3) var(--space-5);
+  }
+  .home-projects h2 { margin: 0; padding-block: var(--space-3); line-height: 1; }
+  .home-projects-list { margin: 0; padding: 0; list-style: none; }
+  .home-projects-list li { border-bottom: 1px solid var(--color-line); }
+  .home-projects-list a {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: var(--space-3);
-    margin: var(--space-5) 0 var(--space-4);
-    font-size: var(--text-xs);
+    padding-block: var(--space-3);
+    font-size: var(--text-sm);
+    text-transform: uppercase;
+    text-decoration: none;
   }
-  .artists-section { margin-top: var(--space-5); }
-  .artists-section h2 { margin-block: var(--space-5) var(--space-4); }
-  .artist-card { display: block; }
-  .artist-card:hover { text-decoration: none; }
-  .artist-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--color-surface); }
-  .artist-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
-  .artist-card:hover img { transform: scale(1.035); }
-  .artist-name { display: block; padding-top: var(--space-3); font-size: var(--text-sm); }
+  .home-projects-list a:hover { opacity: 0.65; }
 
+  @media (max-width: 52rem) {
+    .home-bio { grid-template-columns: minmax(0, 1fr); }
+    /* Stacked: title, island, text, count. */
+    .home-map { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'island' 'text' 'meta'; grid-template-rows: none; }
+    .home-projects { grid-template-columns: minmax(0, 1fr); }
+    .bio-body { padding-top: 0; }
+  }
   @media (max-width: 40rem) {
-    .hero { min-height: 41rem; }
-    .hero-wordmark { top: 36%; width: 88vw; }
-    .hero-bottom { flex-wrap: wrap; gap: var(--space-4); bottom: var(--space-4); }
-    .hero-intro { width: 15rem; }
-    .featured { display: none; }
-    .scroll-cue { width: 100%; justify-content: space-between; }
-    .collection-heading > span { display: none; }
+    .home-definition { padding: var(--space-4) var(--space-3); }
+  }
+  @media (max-width: 40rem) {
+    .slide-title { inset: auto var(--space-4) calc(clamp(var(--space-4), 6svh, var(--space-5)) + 2.5rem + var(--space-4)); }
+  }
+  /* Left-aligned until the text first scrolls into view, then its words slide to the justified layout. */
+  :is(.home-bio, .home-map) [data-justify-reveal].is-justify-pending { text-align: left; }
+  [data-justify-reveal] :global(.justify-word) { display: inline-block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide-link img { transition: none; }
   }
 </style>
 
 <script>
-  // The header nav entries are anchors to this page's sections: mark the section crossing the middle of the viewport.
-  const targets = [...document.querySelectorAll<HTMLAnchorElement>('[data-nav-section]')].flatMap((link) => {
-    const target = document.getElementById(link.dataset.navSection!);
-    return target ? [{ link, target }] : [];
-  });
-  if (targets.length) {
-    const visible = new Set<Element>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visible.add(entry.target);
-        else visible.delete(entry.target);
-      }
-      for (const { link, target } of targets) {
-        if (visible.has(target)) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      }
-    }, { rootMargin: '-50% 0px -50% 0px' });
-    for (const { target } of targets) observer.observe(target);
-  }
+  import { initJustifyReveal } from '../../home/justify-reveal';
 
-  // The hero video plays once and then fades to black. With reduced motion it never plays: the hero stays black.
-  const video = document.querySelector<HTMLVideoElement>('.hero-video');
-  if (video) {
-    const done = () => video.classList.add('is-done');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.pause();
-      done();
-    } else {
-      video.addEventListener('ended', done, { once: true });
-      // If the browser blocks autoplay, don't leave a frozen first frame.
-      video.play()?.catch(done);
-    }
-  }
+  initJustifyReveal();
 </script>

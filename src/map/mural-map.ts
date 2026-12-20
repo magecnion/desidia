@@ -6,7 +6,8 @@ import { illustration } from './illustration';
 /**
  * Turns the map section into the interactive map. Each `[data-mural-preview]` (with `data-x`, `data-y`,
  * `data-number`) gets a marker (its photo's thumbnail, or else its number) that opens the preview as a popover. No mural is selected at first.
- * The `[data-map-filters]` form (year, artist) hides the markers that don't match and updates `[data-map-shown]`.
+ * The `[data-map-filters]` form (year, artist) hides the markers that don't match and updates `[data-map-shown]`,
+ * starting from the values it is rendered with.
  * The `[data-map-canvas]` element's static fallback (the plain illustration) is replaced by the map.
  */
 export function mountMuralMap(section: HTMLElement): L.Map {
@@ -30,15 +31,17 @@ export function mountMuralMap(section: HTMLElement): L.Map {
   });
 
   canvas.replaceChildren();
-  // Opens on the whole island, as drawn. No wheel zoom: the map sits in a scrolling page; buttons and pinch still zoom.
-  const map = createIllustrationMap(canvas, illustration, undefined, { scrollWheelZoom: false });
+  // Opens one "+" closer than the whole drawing, centred on the murals, and zooms in at most two levels past
+  // the whole drawing. No wheel zoom: the map sits in a scrolling page; buttons and pinch still zoom.
+  const murals = L.latLngBounds(entries.map(({ marker }) => marker.getLatLng()));
+  const map = createIllustrationMap(canvas, illustration, murals, { scrollWheelZoom: false }, { initial: 1, max: 2 });
   for (const { marker } of entries) marker.addTo(map);
 
   const filters = section.querySelector<HTMLFormElement>('[data-map-filters]');
   if (filters) {
     const shownCount = section.querySelector<HTMLElement>('[data-map-shown]');
     const empty = section.querySelector<HTMLElement>('[data-map-empty]');
-    filters.addEventListener('change', () => {
+    const apply = () => {
       const values = new FormData(filters);
       // Removing a marker also closes its popover.
       const shown = entries.filter(({ preview, marker }) => {
@@ -49,7 +52,10 @@ export function mountMuralMap(section: HTMLElement): L.Map {
       });
       if (shownCount) shownCount.textContent = String(shown.length).padStart(2, '0');
       if (empty) empty.hidden = shown.length > 0;
-    });
+    };
+    filters.addEventListener('change', apply);
+    // The form may arrive with a year already selected (an edition's page).
+    apply();
     filters.addEventListener('submit', (event) => event.preventDefault());
     filters.hidden = false;
   }

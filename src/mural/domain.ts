@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { optionalText, requiredText } from '../content-schema';
-import { taggedMediaList, type MediaKind } from '../media';
+import { optionalText, requiredText } from '../content-schema.ts';
+import { taggedMediaList, type MediaKind } from '../media.ts';
 
 // Sveltia single_file i18n: untranslated fields live only under the default locale.
 export const muralSchema = z
@@ -19,6 +19,7 @@ export const muralSchema = z
       images: taggedMediaList,
       audios: taggedMediaList,
       videos: taggedMediaList,
+      lse_videos: taggedMediaList,
     }),
     en: z.object({ description: optionalText }).nullish(),
   })

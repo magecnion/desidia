@@ -6,11 +6,15 @@ import type { Mural } from '../mural/domain';
 interface Props {
   lang: Locale;
   entries: { mural: Mural; number: string }[];
+  /** Year selected in the filter when the map loads, such as the edition's. Murals of every year stay on the map. */
+  year?: number;
 }
 
-const { lang, entries } = Astro.props;
+const { lang, entries, year: selectedYear } = Astro.props;
 const t = ui[lang];
 const total = String(entries.length).padStart(2, '0');
+// The script applies the selected filter as soon as the map loads; the count starts at what it will show.
+const initiallyShown = String(entries.filter(({ mural }) => selectedYear === undefined || mural.year === selectedYear).length).padStart(2, '0');
 // Filter options come from the murals on the map: newest year first, artists by name.
 const years = [...new Set(entries.map(({ mural }) => mural.year))].sort((a, b) => b - a);
 const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((artist) => [artist.id, artist])).values()]
@@ -27,7 +31,7 @@ const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((a
           <span>{t.year}</span>
           <select name="year">
             <option value="">{t.allYears}</option>
-            {years.map((year) => <option value={year}>{year}</option>)}
+            {years.map((year) => <option value={year} selected={year === selectedYear}>{year}</option>)}
           </select>
         </label>
         <label>
@@ -41,7 +45,7 @@ const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((a
     )}
     {/* "Showing 04 of 04 murals"; the script updates the first number as the filters change. */}
     <p class="map-count" aria-live="polite">
-      {t.showing} <strong class="map-count-shown" data-map-shown>{total}</strong> {t.of} {total} {t.murals}
+      {t.showing} <strong class="map-count-shown" data-map-shown>{initiallyShown}</strong> {t.of} {total} {t.murals}
     </p>
   </div>
 
@@ -85,7 +89,8 @@ const artists = [...new Map(entries.flatMap(({ mural }) => mural.artists).map((a
   }
   .map-intro { grid-column: 1; grid-row: 1; }
   .map-subtitle { margin: var(--space-3) 0 0; font-size: var(--text-xs); white-space: pre-line; }
-  .map-frame { grid-column: 2; grid-row: 1 / span 2; position: relative; padding: 0.75rem; }
+  /* `isolation` keeps Leaflet's z-indexes (up to 1000) inside the map, so it scrolls under the fixed header. */
+  .map-frame { grid-column: 2; grid-row: 1 / span 2; position: relative; isolation: isolate; padding: 0.75rem; }
   /* The island drawing is portrait with a transparent sea: cap the height and let the page background be the sea. */
   .map-canvas {
     aspect-ratio: var(--ratio);

@@ -1,15 +1,30 @@
 {
   "es": {
     "name": "Iron Kant",
-    "bio": "neieoudhe deidu dedbiuede",
+    "bio": "Iron Kant (texto de prueba) es un muralista afincado en Tenerife que mezcla tipografía, geometría y paisaje volcánico. Sus piezas juegan con los contrastes entre el negro de la lava y colores saturados, y suelen incluir mensajes escondidos que el vecindario descubre con el tiempo. Ha pintado en festivales de Canarias, Portugal y Marruecos.",
     "images": [
-      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg"
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.46.png",
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.54.42.png"
     ],
-    "audios": [],
-    "videos": [],
-    "links": []
+    "audios": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus"
+    ],
+    "videos": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4"
+    ],
+    "links": [
+      {
+        "platform": "Instagram",
+        "url": "https://www.instagram.com/ironkant/"
+      },
+      {
+        "platform": "Web",
+        "url": "https://example.com/iron-kant"
+      }
+    ]
   },
   "en": {
-    "bio": ""
+    "bio": "Iron Kant (placeholder text) is a Tenerife-based muralist who mixes lettering, geometry and volcanic landscape. His pieces play with the contrast between black lava and saturated colours, and often hide messages that the neighbourhood discovers over time. He has painted at festivals in the Canary Islands, Portugal and Morocco."
   }
 }

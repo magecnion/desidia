@@ -1,0 +1,86 @@
+{
+  "es": {
+    "association": {
+      "cif": "G72459126",
+      "name": "Asociación Cultural Desidia"
+    },
+    "bio_long": "Somos Colectivo Desidia y creamos, dignificamos y defendemos el arte urbano.\n\nCreemos que el arte urbano es una vía de expresión artística potente, y que merece ser apreciado como tal en una isla como Lanzarote. Por eso trabajamos desde un territorio catalogado como ultraperiférico con una convicción clara: reivindicar la necesidad de descentralizar la capitalidad del arte urbano y convertir Lanzarote en un nuevo centro, una capital cultural de esta disciplina.\n\nLo hacemos a través de artistas disidentes, voces infravaloradas que traen su obra al lienzo y la ponen en el espacio común. Cada pieza es un paso, una ventana y una traducción de lo que somos como colectivo: un nexo y un punto de encuentro que rompe la frontera entre el artista y la institución, y entre el mundo cultural y la ciudadanía.\n\nPioneros en la isla, difundimos, fortalecemos y defendemos los valores del arte urbano. Nuestro enfoque es integral: apoyamos la creación y la combinamos con el trabajo comunitario, educativo, de reflexión y difusión, para educar, informar y democratizar el acceso a esta disciplina. Queremos hacerla crecer y acercarla al conjunto de la ciudadanía.",
+    "bio_short": "Proyecto cultural independiente nacido en Canarias que utiliza el arte urbano como herramienta de expresión, transformación social y reivindicación. A través de intervenciones artísticas y proyectos culturales, trabajamos para generar espacios de encuentro, visibilizar la diversidad y dar voz a otras formas de habitar y entender el territorio, poniendo el foco en las identidades y las disidencias.",
+    "call": {
+      "active": true,
+      "title": "Convocatoria Internacional 2027",
+      "text": "Abrimos la convocatoria para la edición 2027 del Festival Desidia. Buscamos artistas de cualquier procedencia para intervenir los muros de Argana Baja durante el mes de octubre. Ofrecemos honorarios, viaje, alojamiento, dietas y materiales. Se valorarán especialmente las propuestas que dialoguen con el barrio y sus vecinas. Plazo de inscripción: hasta el 28 de febrero de 2027. (Texto de prueba)",
+      "image": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%20From%202026-11-18%2020-48-07.png",
+      "file": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      "url": "https://example.com/convocatoria-desidia-2027"
+    },
+    "email": "asociaciondesidia@gmail.com",
+    "festival_description": "Encuentro de arte urbano y cultura contemporánea que se celebra en Argana Baja, Arrecife (Lanzarote). A través de intervenciones murales, talleres, encuentros y actividades culturales, transforma el espacio público en un lugar de creación, participación y reflexión colectiva, acercando el arte a la comunidad y dando visibilidad a nuevas narrativas, identidades y formas de expresión.",
+    "festival_image": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+    "objectives": "Descentralizar el arte urbano y convertir Lanzarote en un referente de la disciplina.\n\nDar visibilidad a artistas disidentes y a voces infrarrepresentadas.\n\nAcercar el arte a la ciudadanía a través de la mediación, la educación y la participación comunitaria. (Texto de prueba)",
+    "projects_description": "Desarrollamos proyectos culturales y artísticos que conectan la creación contemporánea con el territorio y sus comunidades. Impulsamos iniciativas propias y colaboraciones en torno al arte urbano, la educación artística y la transformación social, generando espacios de participación, experimentación y encuentro.",
+    "socials": [
+      {
+        "platform": "Instagram",
+        "url": "https://www.instagram.com/desidiamural/"
+      },
+      {
+        "platform": "Facebook",
+        "url": "https://www.facebook.com/profile.php?id=61562414491451"
+      },
+      {
+        "platform": "TikTok",
+        "url": "https://www.tiktok.com/@desidiamural"
+      },
+      {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/@desidiamural"
+      }
+    ],
+    "team": [
+      {
+        "name": "Juin",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg",
+        "role": "Cofundador y dirección artística"
+      },
+      {
+        "name": "Alejandra",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png",
+        "role": "Producción y gestión"
+      },
+      {
+        "name": "Paul",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg",
+        "role": "Comunicación y redes"
+      }
+    ]
+  },
+  "en": {
+    "bio_long": "We are Colectivo Desidia, and we create, dignify and defend urban art.\n\nWe believe urban art is a powerful form of artistic expression that deserves to be valued as such on an island like Lanzarote. That is why we work from a territory classed as outermost with a clear conviction: to call for the decentralisation of urban art's capitals and to turn Lanzarote into a new centre, a cultural capital of the discipline.\n\nWe do it through dissident artists, undervalued voices who bring their work to the wall and place it in shared space. Each piece is a step, a window and a translation of who we are as a collective: a link and a meeting point that breaks down the border between artist and institution, and between the cultural world and the public.\n\nPioneers on the island, we spread, strengthen and defend the values of urban art. Our approach is holistic: we support creation and combine it with community, educational, reflective and outreach work, to educate, inform and democratise access to the discipline. We want to help it grow and bring it closer to everyone.",
+    "bio_short": "An independent cultural project born in the Canary Islands that uses urban art as a tool for expression, social transformation and protest. Through artistic interventions and cultural projects, we create spaces for encounter, make diversity visible and give voice to other ways of inhabiting and understanding the territory, with a focus on identities and dissent.",
+    "call": {
+      "title": "2027 International Open Call",
+      "text": "The open call for the 2027 edition of Festival Desidia is now open. We are looking for artists from anywhere to paint the walls of Argana Baja in October. We offer a fee, travel, accommodation, per diems and materials. Proposals that engage with the neighbourhood and its residents will be especially valued. Deadline: 28 February 2027. (Placeholder text)"
+    },
+    "festival_description": "A gathering of urban art and contemporary culture held in Argana Baja, Arrecife (Lanzarote). Through murals, workshops, talks and cultural activities, it turns public space into a place for creation, participation and collective reflection, bringing art closer to the community and giving visibility to new narratives, identities and forms of expression.",
+    "objectives": "Decentralise urban art and make Lanzarote a reference point for the discipline.\n\nGive visibility to dissident artists and under-represented voices.\n\nBring art closer to the public through mediation, education and community participation. (Placeholder text)",
+    "projects_description": "We develop cultural and artistic projects that connect contemporary creation with the territory and its communities. We drive our own initiatives and collaborations around urban art, art education and social transformation, creating spaces for participation, experimentation and encounter.",
+    "team": [
+      {
+        "name": "Juin",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/juin.jpg",
+        "role": "Co-founder and artistic director"
+      },
+      {
+        "name": "Alejandra",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2011.59.46.png",
+        "role": "Production and management"
+      },
+      {
+        "name": "Paul",
+        "photo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/paul.jpg",
+        "role": "Communications and social media"
+      }
+    ]
+  }
+}

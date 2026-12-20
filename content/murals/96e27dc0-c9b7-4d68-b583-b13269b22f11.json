@@ -3,15 +3,15 @@
     "title": "ayayaya",
     "year": 2025,
     "location": {
-      "address": "Calle quenome cuerdo",
-      "lat": 28,
-      "lng": 27
+      "address": "Calle La Graciosa, 8, Argana Baja, Arrecife",
+      "lat": 28.9691,
+      "lng": -13.5565
     },
     "position": {
       "x": 0.547,
       "y": 0.6546
     },
-    "description": "",
+    "description": "Un grito colectivo en forma de mural: rostros que cantan, lloran y ríen a la vez. Inspirado en las canciones populares que se escuchaban en las azoteas del barrio durante el verano. (Texto de prueba)",
     "artists": [
       "50044021-56f2-4d40-b5b2-643606a1cdd4",
       "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
@@ -26,14 +26,38 @@
       {
         "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.01.03.png",
         "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "audios": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/WhatsApp%20Audio%202026-12-08%20at%2011.50.50.opus",
+        "featured_artists": [
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ],
+    "videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
           "50044021-56f2-4d40-b5b2-643606a1cdd4"
         ]
       }
     ],
-    "audios": [],
-    "videos": []
+    "lse_videos": [
+      {
+        "url": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screen%20Recording%202026-12-08%20at%2011.17.51.mp4",
+        "featured_artists": [
+          "50044021-56f2-4d40-b5b2-643606a1cdd4",
+          "83a3bbcc-3ac3-4c9e-98f6-e095a2cfd2a7"
+        ]
+      }
+    ]
   },
   "en": {
-    "description": ""
+    "description": "A collective cry in mural form: faces that sing, cry and laugh at once. Inspired by the folk songs heard on the neighbourhood's rooftops in summer. (Placeholder text)"
   }
 }

@@ -1,0 +1,248 @@
+---
+import Carousel from './Carousel.astro';
+import MuralCollection from './MuralCollection.astro';
+import MuralDialog from './MuralDialog.astro';
+import Layout from '../layouts/Layout.astro';
+import type { Catalog } from '../catalog';
+import { editionCatalog, editionSegments, programByDate, type Edition } from '../edition/domain';
+import { localePath, localize, ui, type Locale } from '../i18n';
+import { muralNumber } from '../mural/domain';
+
+interface Props {
+  lang: Locale;
+  edition: Edition;
+  /** Every edition, newest first, for the selector. */
+  editions: Edition[];
+  catalog: Catalog;
+}
+
+const { lang, edition, editions, catalog } = Astro.props;
+const t = ui[lang];
+const { year } = edition;
+const pathOf = (edition: Edition) => localePath(lang, ...editionSegments(edition));
+
+// Numbers come from the whole collection so a mural keeps its number on the map, the dialogs and the artist pages.
+const entries = catalog.murals
+  .map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }))
+  .filter(({ mural }) => mural.year === year);
+const { artists } = editionCatalog(catalog, year);
+const artistCount = String(artists.length).padStart(2, '0');
+
+const identityText = localize(edition.identity.text, lang);
+const program = programByDate(edition.program);
+const dateFormat = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+// The whole edition in one view, in this order; each section only when it has content.
+const sections = {
+  murals: entries.length > 0,
+  artists: artists.length > 0,
+  identity: edition.identity.images.length > 0 || Boolean(identityText),
+  team: edition.team.length > 0,
+  program: program.length > 0 || Boolean(edition.program_pdf),
+  sponsors: edition.sponsors.length > 0,
+};
+const shown = (section: keyof typeof sections) => sections[section];
+const hasContent = Object.values(sections).some(Boolean);
+---
+<Layout lang={lang} title={`${t.festival} ${year}`} segments={['festival', String(year)]} current="festival">
+  <section class="edition-header" aria-labelledby="edition-title">
+    <a class="back label" href={localePath(lang, 'festival')}><span aria-hidden="true">←</span> {t.backToFestival}</a>
+    <h1 id="edition-title" class="edition-title">{t.edition} {year}</h1>
+  </section>
+
+  {/* The years are the tabs: each one is the page of its edition, so changing year changes only the content below. */}
+  <nav class="edition-selector" aria-label={t.editions}>
+    <ul>
+      {editions.map((item) => (
+        <li><a href={pathOf(item)} aria-current={item.year === year ? 'page' : undefined}>{item.year}</a></li>
+      ))}
+    </ul>
+  </nav>
+
+  {hasContent ? (
+    <div class="edition-content">
+
+      {shown('murals') && (
+        <section id="murals" class="edition-block collection" aria-labelledby="murals-title">
+          <div class="topline"><span class="label">{t.collectionLabel}</span><span>{t.collectionNote}</span></div>
+          <div class="collection-heading">
+            <h2 id="murals-title" class="display">{t.collectionHeading}</h2>
+          </div>
+          <MuralCollection lang={lang} entries={entries} id="murals-carousel" />
+        </section>
+      )}
+
+      {shown('artists') && (
+        <section id="artists" class="edition-block artists-section" aria-labelledby="artists-title">
+          <div class="topline"><span class="label">{t.artists}</span><span class="bracket">{artistCount}</span></div>
+          <h2 id="artists-title" class="display">{t.artistsHeading}</h2>
+          <Carousel lang={lang} label={t.artists} class="artists" perView={[4, 3, 1.6]}>
+            {artists.map((artist) => (
+              <li>
+                <a class="artist-card" href={localePath(lang, 'artists', artist.id)}>
+                  <span class="artist-photo">{artist.images[0] && <img src={artist.images[0].url} alt="" loading="lazy">}</span>
+                  <span class="artist-name">{artist.name}</span>
+                </a>
+              </li>
+            ))}
+          </Carousel>
+        </section>
+      )}
+
+      {shown('identity') && (
+        <section id="identity" class="edition-block edition-section identity" aria-labelledby="identity-title">
+          <h2 id="identity-title">{t.identity}</h2>
+          {identityText && <p class="identity-text justify">{identityText}</p>}
+          {edition.identity.images.length > 0 && (
+            <ul class="identity-images">
+              {edition.identity.images.map((url) => <li><img src={url} alt="" loading="lazy"></li>)}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {shown('team') && (
+        <section id="team" class="edition-block edition-section" aria-labelledby="team-title">
+          <h2 id="team-title">{t.team}</h2>
+          <ul class="edition-team">
+            {edition.team.map(({ name, role }) => (
+              <li><span class="member-name">{name}</span> <span class="muted">{localize(role, lang)}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {shown('program') && (
+        <section id="program" class="edition-block edition-section" aria-labelledby="program-title">
+          <div class="program-heading">
+            <h2 id="program-title">{t.program}</h2>
+            {edition.program_pdf && <a class="program-pdf label" href={edition.program_pdf} download>{t.downloadProgram} <span aria-hidden="true">↓</span></a>}
+          </div>
+          {program.length > 0 && (
+            <ol class="program">
+              {program.map((activity) => {
+                const activityDescription = localize(activity.description, lang);
+                return (
+                  <li>
+                    <p class="activity-when">
+                      <time datetime={activity.time ? `${activity.date}T${activity.time}` : activity.date}>
+                        {formatDate(activity.date)}{activity.time && ` · ${activity.time}`}
+                      </time>
+                    </p>
+                    <div>
+                      <h3 class="activity-title">{localize(activity.title, lang)}</h3>
+                      {activity.place && <p class="activity-place muted">{activity.place}</p>}
+                      {activityDescription && <p class="activity-description">{activityDescription}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      )}
+
+      {shown('sponsors') && (
+        <section id="sponsors" class="edition-block edition-section" aria-labelledby="sponsors-title">
+          <h2 id="sponsors-title">{t.sponsors}</h2>
+          <ul class="sponsors">
+            {edition.sponsors.map(({ name, logo, url }) => {
+              const image = <img src={logo} alt={name} loading="lazy">;
+              return <li>{url ? <a href={url} target="_blank" rel="noopener" aria-label={`${name} (${t.newTab})`}>{image}</a> : image}</li>;
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  ) : <p class="empty-edition muted">{t.emptyEdition}</p>}
+
+  {entries.map(({ mural, number }) => <MuralDialog lang={lang} mural={mural} number={number} />)}
+</Layout>
+
+<style>
+  /* ---------- Edition header: back to the festival and the edition ---------- */
+  .edition-header { padding-block: var(--space-4) var(--space-3); }
+  .back { display: inline-flex; gap: var(--space-2); margin-bottom: var(--space-4); font-size: var(--text-xs); }
+  .back::before { content: none; }
+  .edition-title { margin: 0; font-size: var(--text-heading); }
+  .empty-edition { padding-block: var(--space-5); }
+
+  /* ---------- Year tabs: stick to the top while the edition scrolls ---------- */
+  .edition-selector {
+    position: sticky;
+    /* Right under the fixed header, and below it in the stack. */
+    top: var(--header-h);
+    z-index: 997;
+    margin-inline: calc(-1 * var(--page-inset));
+    padding-inline: var(--page-inset);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .edition-selector ul { display: flex; gap: var(--space-5); overflow-x: auto; scrollbar-width: none; }
+  .edition-selector a {
+    display: block;
+    padding-block: var(--space-3);
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    font-size: var(--text-md);
+    color: var(--color-muted);
+  }
+  .edition-selector a:hover { text-decoration: none; color: var(--color-accent); }
+  .edition-selector a[aria-current] { color: var(--color-accent); border-bottom-color: currentColor; }
+
+  /* ---------- Sections, one after another ---------- */
+  .edition-block { padding-top: var(--space-4); scroll-margin-top: 4rem; }
+  .edition-block + .edition-block { margin-top: var(--space-5); }
+  .edition-block h2 { margin-top: 0; }
+  .collection-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .artists-section h2 { margin-block: var(--space-5) var(--space-4); }
+  .edition-section { border-top: 1px solid var(--color-line); }
+  .artist-card { display: block; }
+  .artist-card:hover { text-decoration: none; }
+  .artist-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--color-surface); }
+  .artist-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .artist-card:hover img { transform: scale(1.035); }
+  .artist-name { display: block; padding-top: var(--space-3); font-size: var(--text-sm); }
+
+  .identity-text { max-width: 46rem; }
+  .identity-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+  .identity-images img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--color-surface); }
+  .edition-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-3) var(--space-4); }
+  .edition-team li { display: flex; flex-direction: column; gap: var(--space-1); }
+  .member-name { font-size: var(--text-sm); }
+  .program-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
+  .program-pdf { font-size: var(--text-xs); }
+  .program { list-style: none; margin: 0; padding: 0; }
+  .program li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) 3fr;
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .activity-when { margin: 0; font-size: var(--text-xs); text-transform: capitalize; }
+  .activity-title { margin: 0; font-size: var(--text-sm); }
+  .activity-place, .activity-description { margin: var(--space-1) 0 0; }
+  .sponsors { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4); align-items: center; }
+  .sponsors img { width: 100%; height: 4.5rem; object-fit: contain; }
+
+
+  @media (max-width: 40rem) {
+    .program li { grid-template-columns: 1fr; }
+    .collection-heading > span { display: none; }
+  }
+</style>
+

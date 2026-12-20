@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { webUrl } from './content-schema';
+import { webUrl } from './content-schema.ts';
 
-export const mediaKinds = ['images', 'audios', 'videos'] as const;
+export const mediaKinds = ['images', 'audios', 'videos', 'lse_videos'] as const;
 export type MediaKind = (typeof mediaKinds)[number];
 
 /** Media owned by an artist: plain R2 URLs. */

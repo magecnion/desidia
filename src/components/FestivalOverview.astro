@@ -1,0 +1,266 @@
+---
+import MuralCollection from './MuralCollection.astro';
+import MuralDialog from './MuralDialog.astro';
+import MuralMap from './MuralMap.astro';
+import Layout from '../layouts/Layout.astro';
+import type { Catalog } from '../catalog';
+import { editionCover, editionSegments, type Edition } from '../edition/domain';
+import { localePath, localize, ui, type Locale, type Localized } from '../i18n';
+import { muralNumber } from '../mural/domain';
+
+interface Props {
+  lang: Locale;
+  /** Every edition, newest first. */
+  editions: Edition[];
+  catalog: Catalog;
+  festivalDescription: Localized;
+}
+
+const { lang, editions, catalog, festivalDescription } = Astro.props;
+const t = ui[lang];
+
+// The map shows every edition's murals. Numbers come from the whole collection so a mural keeps its number
+// on the map, the dialogs and the edition and artist pages.
+const entries = catalog.murals.map((mural, index) => ({ mural, number: muralNumber(index), href: localePath(lang, 'murals', mural.id) }));
+const hasMurals = entries.length > 0;
+// The featured mural is the newest one with an image: the first of the latest year that has one.
+const latestYear = Math.max(...entries.map(({ mural }) => mural.year));
+const featured = entries.find(({ mural }) => mural.year === latestYear && mural.images.length > 0) ?? entries.find(({ mural }) => mural.images.length > 0);
+const description = localize(festivalDescription, lang);
+const cue = hasMurals ? 'map' : editions.length > 0 ? 'editions' : undefined;
+
+const cards = editions.map((edition) => {
+  const count = catalog.murals.filter((mural) => mural.year === edition.year).length;
+  return {
+    year: edition.year,
+    href: localePath(lang, ...editionSegments(edition)),
+    cover: editionCover(edition, catalog.murals),
+    count: `${String(count).padStart(2, '0')} ${count === 1 ? t.muralOne : t.muralMany}`,
+  };
+});
+---
+<Layout lang={lang} title={t.festival} segments={['festival']} current="festival">
+  <section slot="hero" class="hero" aria-labelledby="hero-title">
+    {/* Plays once, muted, then fades to the hero's black (see script). Its own background is pure black too. */}
+    <video class="hero-video" src="/media/hero-mural.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+    <h1 id="hero-title" class="hero-wordmark"><img src="/desidia-logo.svg" alt={t.festival} width="520" height="230"></h1>
+    <div class="hero-bottom">
+      <div class="hero-intro">
+        <span class="label">{t.heroLabel}</span>
+        <p class="justify">{t.heroIntro}</p>
+      </div>
+      {cue && <a class="scroll-cue" href={`#${cue}`}>{t.exploreIsland} <span aria-hidden="true">↓</span></a>}
+      {featured && (
+        <a class="featured" href={featured.href} data-open-mural={featured.mural.id}>
+          <img src={featured.mural.images[0].url} alt="" width="98" height="83">
+          <span class="featured-copy">
+            <span class="label">{t.onTheWalls}</span>
+            <span>{featured.mural.title}<br>{featured.mural.location.address} ↗</span>
+          </span>
+        </a>
+      )}
+    </div>
+  </section>
+
+  {description && (
+    <section class="festival-intro" aria-label={t.festival}>
+      <p class="festival-description justify">{description}</p>
+    </section>
+  )}
+
+  {hasMurals && (
+    <section id="map" class="map-section" aria-labelledby="map-title">
+      <div class="topline"><span class="label">{t.mapLabel}</span></div>
+      <MuralMap lang={lang} entries={entries} />
+    </section>
+  )}
+
+  {hasMurals && (
+    <section id="murals" class="collection" aria-labelledby="murals-title">
+      <div class="topline"><span class="label">{t.collectionLabel}</span><span>{t.collectionNote}</span></div>
+      <div class="collection-heading">
+        <h2 id="murals-title" class="display">{t.collectionHeading}</h2>
+      </div>
+      <MuralCollection lang={lang} entries={entries} id="murals-carousel" />
+    </section>
+  )}
+
+  {cards.length > 0 && (
+    <section id="editions" class="editions-section" aria-labelledby="editions-title">
+      <div class="topline"><span class="label">{t.editionsLabel}</span><span class="bracket">{String(cards.length).padStart(2, '0')}</span></div>
+      <h2 id="editions-title" class="display">{t.editionsHeading}</h2>
+      <ul class="editions">
+        {cards.map(({ year, href, cover, count }) => (
+          <li>
+            <a class="edition-card" href={href} aria-label={`${t.edition} ${year}`}>
+              <span class="edition-cover">
+                {cover ? <img src={cover} alt="" loading="lazy"> : <span class="edition-cover-year" aria-hidden="true">{year}</span>}
+              </span>
+              <span class="edition-meta">
+                <span class="edition-year">{year}</span>
+                <span class="edition-count">{count} ↗</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {entries.map(({ mural, number }) => <MuralDialog lang={lang} mural={mural} number={number} />)}
+</Layout>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    height: 94svh;
+    min-height: 40rem;
+    overflow: hidden;
+    color: var(--color-on-photo);
+    /* Pure black, matching the video's background, so its edges never show. */
+    background: #000;
+  }
+  /* Sized to the video's own aspect so the mask fades its edges (the scan reaches them) into the black. */
+  .hero-video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: 506 / 418;
+    object-fit: cover;
+    mask-image: radial-gradient(closest-side, #000 65%, transparent);
+    transition: opacity 1.2s ease;
+  }
+  .hero-video.is-done { opacity: 0; }
+  /* Narrower than the video (portrait screens): fit the width instead of cropping and enlarging it. */
+  @media (max-aspect-ratio: 506 / 418) {
+    .hero-video { width: 100%; height: auto; }
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-shade) 24%, transparent),
+      transparent 45%,
+      color-mix(in srgb, var(--color-shade) 65%, transparent)
+    );
+  }
+  .hero-wordmark {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 40%;
+    width: min(46rem, 82vw);
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+  .hero-wordmark img { width: 100%; height: auto; filter: brightness(0) invert(1); }
+  .hero-bottom {
+    position: absolute;
+    z-index: 2;
+    inset: auto var(--page-inset) var(--space-4);
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .hero-intro { width: 18rem; }
+  .hero-intro p { margin: var(--space-3) 0 0; }
+  .scroll-cue { display: flex; gap: var(--space-3); padding-bottom: var(--space-1); }
+  .scroll-cue span { font-size: var(--text-md); line-height: 1; }
+  .featured {
+    display: flex;
+    gap: var(--space-3);
+    width: 17.5rem;
+    padding: 0.625rem;
+    background: color-mix(in srgb, var(--color-shade) 45%, transparent);
+    transition: background-color 0.2s ease;
+  }
+  .featured:hover, .featured:focus-visible {
+    text-decoration: none;
+    background: color-mix(in srgb, var(--color-shade) 65%, transparent);
+  }
+  .featured img { width: 6rem; height: 5.25rem; object-fit: cover; flex-shrink: 0; }
+  .featured-copy { display: flex; flex-direction: column; justify-content: space-between; padding-block: 0.125rem; }
+
+  /* ---------- Festival description ---------- */
+  .festival-intro { padding-block: var(--space-5); border-bottom: 1px solid var(--color-line); }
+  .festival-description { max-width: 46rem; margin: 0; font-size: var(--text-md); }
+
+  /* ---------- Map ---------- */
+  .map-section { padding-block: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-line); scroll-margin-top: 1rem; }
+
+  /* ---------- Murals: every mural, filtered by year ---------- */
+  .collection { padding-block: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-line); scroll-margin-top: 1rem; }
+  .collection-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-4);
+    font-size: var(--text-xs);
+  }
+  .collection-heading h2 { margin: 0; }
+
+  /* ---------- Editions: one card per year, linking to its page ---------- */
+  .editions-section { padding-top: var(--space-4); scroll-margin-top: 1rem; }
+  .editions-section h2 { margin-block: var(--space-5) var(--space-4); }
+  .editions { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-4); }
+  .edition-card { display: block; }
+  .edition-card:hover, .edition-card:focus-visible { text-decoration: none; }
+  .edition-cover {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  .edition-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+  .edition-card:hover img { transform: scale(1.035); }
+  .edition-cover-year { font-size: var(--text-display); line-height: 1; color: var(--color-line); }
+  .edition-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-line);
+    margin-top: var(--space-3);
+  }
+  .edition-year { font-size: var(--text-heading); line-height: 1; }
+  .edition-count { font-size: var(--text-xs); }
+  .edition-card:hover .edition-year, .edition-card:focus-visible .edition-year { color: var(--color-accent); }
+
+  @media (max-width: 40rem) {
+    .hero { min-height: 41rem; }
+    .hero-wordmark { top: 36%; width: 88vw; }
+    .hero-bottom { flex-wrap: wrap; gap: var(--space-4); bottom: var(--space-4); }
+    .hero-intro { width: 15rem; }
+    .featured { display: none; }
+    .scroll-cue { width: 100%; justify-content: space-between; }
+    .collection-heading > span { display: none; }
+  }
+</style>
+
+<script>
+  // The hero video plays once and then fades to black. With reduced motion it never plays: the hero stays black.
+  const video = document.querySelector<HTMLVideoElement>('.hero-video');
+  if (video) {
+    const done = () => video.classList.add('is-done');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.pause();
+      done();
+    } else {
+      video.addEventListener('ended', done, { once: true });
+      // If the browser blocks autoplay, don't leave a frozen first frame.
+      video.play()?.catch(done);
+    }
+  }
+</script>

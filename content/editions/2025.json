@@ -1,0 +1,108 @@
+{
+  "es": {
+    "year": 2025,
+    "identity": {
+      "images": [
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/a21f8c1f-81e2-4397-8a7a-d2aaa11d5dda.png",
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.00.53.png"
+      ],
+      "text": "Para 2025 la identidad giró en torno al grito y la voz: letras que se deforman, bocas abiertas y un rojo intenso que se repetía en carteles, camisetas y muros. (Texto de prueba)"
+    },
+    "team": [
+      {
+        "name": "Alejandra",
+        "role": "Project Manager"
+      },
+      {
+        "name": "Lauren",
+        "role": "Diseñadora"
+      },
+      {
+        "name": "Marcos",
+        "role": "Fotografía y vídeo"
+      }
+    ],
+    "program": [
+      {
+        "date": "2025-10-10",
+        "time": "18:30",
+        "title": "Presentación de la edición",
+        "place": "Plaza de Argana Baja",
+        "description": "Bienvenida al barrio y presentación del programa."
+      },
+      {
+        "date": "2025-10-11",
+        "time": "11:00",
+        "title": "Taller de serigrafía",
+        "place": "Centro Cívico Argana Baja",
+        "description": "Estampa tu camiseta con la imagen del festival."
+      },
+      {
+        "date": "2025-10-12",
+        "time": "19:30",
+        "title": "Concierto y cierre",
+        "place": "Calle La Graciosa",
+        "description": "Concierto al pie del mural «ayayaya»."
+      }
+    ],
+    "program_pdf": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+    "sponsors": [
+      {
+        "name": "Cabildo de Lanzarote",
+        "logo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/3b18e124-fdb6-40ea-ab1a-8217980739c4_rw_1200.png",
+        "url": "https://www.cabildodelanzarote.com/"
+      },
+      {
+        "name": "Ayuntamiento de Arrecife",
+        "logo": "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/a21f8c1f-81e2-4397-8a7a-d2aaa11d5dda.png",
+        "url": "https://www.arrecife.es/"
+      }
+    ]
+  },
+  "en": {
+    "identity": {
+      "images": [
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/a21f8c1f-81e2-4397-8a7a-d2aaa11d5dda.png",
+        "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/Screenshot%202026-12-08%20at%2012.00.53.png"
+      ],
+      "text": "For 2025 the identity revolved around the cry and the voice: warping letters, open mouths and an intense red repeated across posters, T-shirts and walls. (Placeholder text)"
+    },
+    "team": [
+      {
+        "name": "Alejandra",
+        "role": "Project manager"
+      },
+      {
+        "name": "Lauren",
+        "role": "Designer"
+      },
+      {
+        "name": "Marcos",
+        "role": "Photography and video"
+      }
+    ],
+    "program": [
+      {
+        "date": "2025-10-10",
+        "time": "18:30",
+        "title": "Edition launch",
+        "place": "Plaza de Argana Baja",
+        "description": "Welcome to the neighbourhood and presentation of the programme."
+      },
+      {
+        "date": "2025-10-11",
+        "time": "11:00",
+        "title": "Screen-printing workshop",
+        "place": "Centro Cívico Argana Baja",
+        "description": "Print your own T-shirt with the festival's artwork."
+      },
+      {
+        "date": "2025-10-12",
+        "time": "19:30",
+        "title": "Concert and closing",
+        "place": "Calle La Graciosa",
+        "description": "A concert at the foot of the «ayayaya» mural."
+      }
+    ]
+  }
+}

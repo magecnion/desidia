@@ -1,33 +1,39 @@
 ---
 import { commitSha } from '../../scripts/commit.mjs';
-import { loadCatalog } from '../catalog';
+import { loadSite } from '../catalog';
 import { localePath, locales, ui, type Locale } from '../i18n';
-import { muralNumber } from '../mural/domain';
+import Socials from '../components/Socials.astro';
 import '../styles/global.css';
+
+export type NavSection = 'festival' | 'projects' | 'about' | 'contact';
 
 interface Props {
   lang: Locale;
   title: string;
   /** Path segments after the locale, used to link this page in other languages. */
   segments?: string[];
-  /** The nav section this page belongs to. On the home page its script follows the scroll instead. */
+  /** The nav section this page belongs to. */
   current?: NavSection;
+  /** Path of the page this one duplicates, for pages that duplicate another one. */
+  canonical?: string;
 }
 
-type NavSection = 'map' | 'murals' | 'artists';
-
-const { lang, title, segments = [], current } = Astro.props;
+const { lang, title, segments = [], current, canonical } = Astro.props;
 const t = ui[lang];
 const sha = commitSha();
-const { murals, artists } = await loadCatalog();
+const { socials, association } = await loadSite();
 const home = localePath(lang);
 // A `hero` slot goes full-bleed above `main`, with the header laid over it in light ink.
 const hasHero = Astro.slots.has('hero');
-const nav: { section: NavSection; label: string; count?: string }[] = [
-  { section: 'map', label: t.map },
-  { section: 'murals', label: t.murals, count: muralNumber(murals.length - 1) },
-  { section: 'artists', label: t.artists, count: String(artists.length).padStart(2, '0') },
+const nav: { section: NavSection; label: string }[] = [
+  { section: 'festival', label: t.festival },
+  { section: 'projects', label: t.projects },
+  { section: 'about', label: t.about },
+  { section: 'contact', label: t.contact },
 ];
+// The section's own page is the current page; a page inside it (a mural, an artist) is only in that section.
+const ariaCurrent = (section: NavSection) =>
+  section !== current ? undefined : segments.join('/') === section ? 'page' : 'true';
 ---
 <!doctype html>
 <html lang={lang}>
@@ -36,39 +42,56 @@ const nav: { section: NavSection; label: string; count?: string }[] = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
     <meta name="description" content={t.description}>
+    <link rel="icon" href="/desidia-mark.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    {canonical && <link rel="canonical" href={canonical}>}
     {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
   </head>
   <body class:list={{ 'has-hero': hasHero }}>
     <div class="viewport-frame frame" aria-hidden="true"></div>
     <header class="site-header">
-      <a class="wordmark" href={home}><img src="/desidia-logo.svg" alt="Desidia" width="208" height="92"></a>
+      <a class="logo" href={home}><img src="/desidia-mark.svg" alt="Desidia" width="32" height="32"></a>
       <nav class="site-nav" aria-label={t.mainNav}>
         <ul>
-          {nav.map(({ section, label, count }) => (
-            <li class="label">
-              <a href={`${home}#${section}`} data-nav-section={section} aria-current={section === current ? 'page' : undefined}>
-                {label}{count && <> <span class="bracket">{count}</span></>}
-              </a>
-            </li>
+          {nav.map(({ section, label }) => (
+            <li class="label"><a href={localePath(lang, section)} aria-current={ariaCurrent(section)}>{label}</a></li>
           ))}
           {locales.filter((locale) => locale !== lang).map((locale) => (
             <li class="label"><a href={localePath(locale, ...segments)} hreflang={locale} lang={locale}>{ui[locale].language}</a></li>
           ))}
         </ul>
       </nav>
-      <p class="site-location">Lanzarote, ES<br>29°02′ N · 13°37′ W</p>
     </header>
     <slot name="hero" />
     <main>
       <slot />
     </main>
-    <footer class="site-footer">
-      <img class="footer-wordmark" src="/desidia-logo.svg" alt="" width="208" height="92">
-      <p class="muted">{t.footerNote}<br>© Desidia {new Date().getFullYear()}</p>
+    <footer class="site-footer frame is-boxed">
+      <img class="footer-logo" src="/desidia-mark.svg" alt="" width="56" height="56">
+      <Socials lang={lang} socials={socials} />
+      <p class="muted">{association.name}<br>© {new Date().getFullYear()}</p>
       <small class="muted"><span class="bracket">{t.commit}</span> <code>{sha}</code></small>
     </footer>
   </body>
 </html>
+
+<script>
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (header) {
+    // The header is fixed: publish its height so the page, anchors and sticky bars can clear it.
+    const root = document.documentElement;
+    new ResizeObserver(() => root.style.setProperty('--header-h', `${header.offsetHeight}px`)).observe(header);
+
+    // With a hero, the header gets its background once the hero no longer sits under it.
+    const hero = document.body.classList.contains('has-hero') ? header.nextElementSibling : null;
+    if (hero) {
+      new IntersectionObserver(
+        ([entry]) => header.classList.toggle('is-past-hero', !entry.isIntersecting),
+        { rootMargin: `-${header.offsetHeight}px 0px 0px 0px` },
+      ).observe(hero);
+    }
+  }
+</script>
 
 <style>
   /* Corner marks fixed to the viewport. Light ink with `difference` reads dark on the page and light on photos. */
@@ -81,25 +104,39 @@ const nav: { section: NavSection; label: string; count?: string }[] = [
     pointer-events: none;
   }
   .viewport-frame::before, .viewport-frame::after { --c: var(--color-on-photo); }
+  /*
+    Fixed to the top on a translucent, blurred page background, so the nav keeps its own colours
+    (blue logo, red current section) over any content. `--header-h` is measured by the script below.
+  */
+  body { padding-top: var(--header-h, 0px); }
+  .has-hero { padding-top: 0; }
   .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 998;
     display: flex;
     justify-content: space-between;
-    align-items: start;
+    align-items: center;
     gap: var(--space-4);
     padding-block: var(--space-4);
     font-size: var(--text-xs);
+    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
-  .has-hero .site-header {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 2;
+  /* Over the hero it stays clear, in light ink, until the hero scrolls out from under it. */
+  .has-hero .site-header:not(.is-past-hero) {
     color: var(--color-on-photo);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  /* The logo is dark ink; over the hero photo it turns light. */
-  .has-hero .wordmark img { filter: brightness(0) invert(1); }
-  .wordmark { display: block; line-height: 0; }
-  /* Negative margins trim the SVG's built-in padding around the tilted lettering. */
-  .wordmark img { display: block; width: 9rem; height: auto; margin: -1rem 0 -1rem -0.5rem; }
+  /* The logo is blue; over the hero photo it turns light. */
+  .has-hero .site-header:not(.is-past-hero) .logo img { filter: brightness(0) invert(1); }
+  .logo img { transition: filter 0.3s ease; }
+  .logo { display: block; line-height: 0; }
+  .logo img { display: block; width: 2rem; height: auto; }
   .site-nav { margin-left: auto; }
   .site-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
   .site-nav a { transition: color 0.2s ease; }
@@ -112,19 +149,24 @@ const nav: { section: NavSection; label: string; count?: string }[] = [
     align-items: end;
     flex-wrap: wrap;
     gap: var(--space-3) var(--space-4);
-    margin-top: var(--space-5);
-    padding-block: var(--space-4);
-    border-top: 1px solid var(--color-line);
+    /*
+      A boxed frame on the viewport frame's inset, so at the end of the page its corners land on the
+      viewport's. The padding brings its content back to the page inset.
+    */
+    width: auto;
+    margin: var(--space-5) var(--frame-inset) var(--frame-inset);
+    padding: var(--space-4) calc(var(--page-inset) - var(--frame-inset) - 1px);
   }
-  .footer-wordmark { width: 11rem; margin: -1rem 0 -1rem -0.5rem; }
+  .footer-logo { width: 3.5rem; height: auto; }
   .site-footer p { margin: 0; }
   @media (max-width: 64rem) {
     .site-location { display: none; }
   }
   @media (max-width: 40rem) {
     .site-header { padding-block: var(--space-3); }
-    .wordmark img { width: 7.5rem; }
+    .logo img { width: 2.25rem; }
     .site-nav ul { flex-direction: column; align-items: end; gap: var(--space-1); }
-    .site-footer small { width: 100%; }
+    /* Stacked on phones: logo, socials, association and commit, each on its own line. */
+    .site-footer { flex-direction: column; align-items: start; padding-block: var(--space-3); }
   }
 </style>
