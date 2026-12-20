@@ -304,6 +304,8 @@ collections:
           - { name: url, label: Website, widget: string, type: url, required: false }
   - name: site
     label: Collective
+    # Needed on the collection too: with i18n only on the file, Sveltia saves the fields at the root instead of under es/en.
+    i18n: true
     files:
       - name: site
         label: Texts and data
