@@ -462,7 +462,10 @@ test('every page has the main nav, marking its section, and the footer with the 
 
   for (const path of ['es', 'en/contact', 'es/festival', 'en/murals/m', 'es/artists/a']) {
     const html = await page(root, path);
-    assert.equal(attr(elements(html, 'a', 'wordmark')[0], 'href'), `/${path.slice(0, 2)}/`, path);
+    const [logo] = elements(html, 'a', 'logo');
+    assert.equal(attr(logo, 'href'), `/${path.slice(0, 2)}/`, path);
+    assert.deepEqual(elements(logo, 'img').map(node => [attr(node, 'src'), attr(node, 'alt')]), [['/desidia-mark.svg', 'Desidia']], path);
+    assert.deepEqual(elements(html, 'link').filter(node => attr(node, 'rel') === 'icon').map(node => attr(node, 'href')), ['/desidia-mark.svg'], path);
     const [footer] = elements(html, 'footer', 'site-footer');
     assert.deepEqual(elements(footer, 'a').map(node => [attr(node, 'href'), attr(node, 'target'), attr(node, 'rel')]), [
       'https://www.instagram.com/desidiamural/',

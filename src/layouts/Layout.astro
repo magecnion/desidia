@@ -42,13 +42,15 @@ const ariaCurrent = (section: NavSection) =>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{title}</title>
     <meta name="description" content={t.description}>
+    <link rel="icon" href="/desidia-mark.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     {canonical && <link rel="canonical" href={canonical}>}
     {locales.map((locale) => <link rel="alternate" hreflang={locale} href={localePath(locale, ...segments)}>)}
   </head>
   <body class:list={{ 'has-hero': hasHero }}>
     <div class="viewport-frame frame" aria-hidden="true"></div>
     <header class="site-header">
-      <a class="wordmark" href={home}><img src="/desidia-logo.svg" alt="Desidia" width="208" height="92"></a>
+      <a class="logo" href={home}><img src="/desidia-mark.svg" alt="Desidia" width="44" height="44"></a>
       <nav class="site-nav" aria-label={t.mainNav}>
         <ul>
           {nav.map(({ section, label }) => (
@@ -66,7 +68,7 @@ const ariaCurrent = (section: NavSection) =>
       <slot />
     </main>
     <footer class="site-footer">
-      <img class="footer-wordmark" src="/desidia-logo.svg" alt="" width="208" height="92">
+      <img class="footer-logo" src="/desidia-mark.svg" alt="" width="56" height="56">
       <Socials lang={lang} socials={socials} />
       <p class="muted">{association.name}<br>© {new Date().getFullYear()}</p>
       <small class="muted"><span class="bracket">{t.commit}</span> <code>{sha}</code></small>
@@ -99,11 +101,10 @@ const ariaCurrent = (section: NavSection) =>
     z-index: 2;
     color: var(--color-on-photo);
   }
-  /* The logo is dark ink; over the hero photo it turns light. */
-  .has-hero .wordmark img { filter: brightness(0) invert(1); }
-  .wordmark { display: block; line-height: 0; }
-  /* Negative margins trim the SVG's built-in padding around the tilted lettering. */
-  .wordmark img { display: block; width: 9rem; height: auto; margin: -1rem 0 -1rem -0.5rem; }
+  /* The logo is blue; over the hero photo it turns light. */
+  .has-hero .logo img { filter: brightness(0) invert(1); }
+  .logo { display: block; line-height: 0; }
+  .logo img { display: block; width: 2.75rem; height: auto; }
   .site-nav { margin-left: auto; }
   .site-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
   .site-nav a { transition: color 0.2s ease; }
@@ -120,14 +121,14 @@ const ariaCurrent = (section: NavSection) =>
     padding-block: var(--space-4);
     border-top: 1px solid var(--color-line);
   }
-  .footer-wordmark { width: 11rem; margin: -1rem 0 -1rem -0.5rem; }
+  .footer-logo { width: 3.5rem; height: auto; }
   .site-footer p { margin: 0; }
   @media (max-width: 64rem) {
     .site-location { display: none; }
   }
   @media (max-width: 40rem) {
     .site-header { padding-block: var(--space-3); }
-    .wordmark img { width: 7.5rem; }
+    .logo img { width: 2.25rem; }
     .site-nav ul { flex-direction: column; align-items: end; gap: var(--space-1); }
     /* Stacked on phones: logo, socials, association and commit, each on its own line. */
     .site-footer { flex-direction: column; align-items: start; }
