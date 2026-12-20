@@ -1,7 +1,10 @@
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import type { Artist, MuralRef } from './artist/domain';
+import type { Site } from './collective/domain';
+import { latestEdition, listEditions, type Edition } from './edition/domain';
 import { mediaKinds } from './media';
 import type { Mural } from './mural/domain';
+import { compareProjects, type Project } from './project/domain';
 
 export type Catalog = { murals: Mural[]; artists: Artist[] };
 
@@ -30,6 +33,8 @@ export async function loadCatalog(): Promise<Catalog> {
         images: data.images.map((url) => ({ url })),
         audios: data.audios.map((url) => ({ url })),
         videos: data.videos.map((url) => ({ url })),
+        // Artists have no LSE videos of their own; they get the ones tagged with them on their murals.
+        lse_videos: [],
       },
     ]),
   );
@@ -71,8 +76,31 @@ export async function loadCatalog(): Promise<Catalog> {
       images: data.images.map(({ url }) => ({ url })),
       audios: data.audios.map(({ url }) => ({ url })),
       videos: data.videos.map(({ url }) => ({ url })),
+      lse_videos: data.lse_videos.map(({ url }) => ({ url })),
     };
   });
 
   return { murals, artists: [...artists.values()].sort(byText((artist) => artist.name)) };
+}
+
+/** The collective's texts and data, from `site.json` at the content root. */
+export async function loadSite(): Promise<Site> {
+  const entry = await getEntry('site', 'site');
+  if (!entry) throw new Error('[catalog] Missing site.json in the content directory; it holds the collective texts.');
+  return entry.data;
+}
+
+/** Projects in display order: by `order`, then newest year first. */
+export async function loadProjects(): Promise<Project[]> {
+  const entries = await getCollection('projects');
+  return entries.map(({ id, data }) => ({ ...data, id })).sort(compareProjects);
+}
+
+export type Editions = { editions: Edition[]; latest: Edition | undefined };
+
+/** Festival editions, newest first: edition entries plus a minimal edition per mural year without one. */
+export async function loadEditions(): Promise<Editions> {
+  const [entries, murals] = await Promise.all([getCollection('editions'), getCollection('murals')]);
+  const editions = listEditions(entries, murals.map(({ data }) => data.year));
+  return { editions, latest: latestEdition(editions) };
 }

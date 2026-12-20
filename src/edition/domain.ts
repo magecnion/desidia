@@ -1,0 +1,87 @@
+import { z } from 'zod';
+import { list, optionalText, optionalUrl, requiredText, requiredUrl } from '../content-schema.ts';
+
+// Sveltia single_file i18n: untranslated fields live only under the default locale. Translated list
+// items (roles, activities) are stored as a full copy of the list under each locale and matched by index.
+const activitySchema = z.object({
+  date: z.iso.date('Activity date must be YYYY-MM-DD'),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Activity time must be HH:MM')
+    .or(z.literal(''))
+    .nullish()
+    .transform((value) => value || undefined),
+  title: requiredText('Activity must have a title'),
+  place: optionalText,
+  description: optionalText,
+});
+
+export const editionSchema = z
+  .object({
+    es: z.object({
+      year: z.number().int(),
+      identity: z
+        .object({ images: list(requiredUrl('Identity image must be a URL')), text: optionalText })
+        .nullish(),
+      team: list(
+        z.object({ name: requiredText('Team member must have a name'), role: requiredText('Team member must have a role') }),
+      ),
+      program: list(activitySchema),
+      program_pdf: optionalUrl,
+      sponsors: list(
+        z.object({
+          name: requiredText('Sponsor must have a name'),
+          logo: requiredUrl('Sponsor must have a logo'),
+          url: optionalUrl,
+        }),
+      ),
+    }),
+    en: z
+      .object({
+        identity: z.object({ text: optionalText }).nullish(),
+        team: list(z.object({ role: optionalText })),
+        program: list(z.object({ title: optionalText, description: optionalText })),
+      })
+      .nullish(),
+  })
+  .transform(({ es, en }) => ({
+    year: es.year,
+    identity: { images: es.identity?.images ?? [], text: { es: es.identity?.text, en: en?.identity?.text } },
+    team: es.team.map((member, index) => ({ ...member, role: { es: member.role, en: en?.team[index]?.role } })),
+    program: es.program.map((activity, index) => ({
+      ...activity,
+      title: { es: activity.title, en: en?.program[index]?.title },
+      description: { es: activity.description, en: en?.program[index]?.description },
+    })),
+    program_pdf: es.program_pdf,
+    sponsors: es.sponsors,
+  }));
+
+export type Edition = z.output<typeof editionSchema>;
+
+/** An edition with nothing but its year: its page shows only its murals and artists. */
+export function minimalEdition(year: number): Edition {
+  return { year, identity: { images: [], text: { es: undefined, en: undefined } }, team: [], program: [], program_pdf: undefined, sponsors: [] };
+}
+
+/**
+ * Every edition, newest first: one per edition entry plus a minimal one per mural year without an entry.
+ * Throws when two entries share a year.
+ */
+export function listEditions(entries: { id: string; data: Edition }[], muralYears: number[]): Edition[] {
+  const byYear = new Map<number, { id: string; data: Edition }>();
+  for (const entry of entries) {
+    const existing = byYear.get(entry.data.year);
+    if (existing) {
+      throw new Error(`Editions ${existing.id} and ${entry.id} share the year ${entry.data.year}; each year needs a single edition.`);
+    }
+    byYear.set(entry.data.year, entry);
+  }
+  const years = new Set([...byYear.keys(), ...muralYears]);
+  return [...years].sort((a, b) => b - a).map((year) => byYear.get(year)?.data ?? minimalEdition(year));
+}
+
+/** The edition with the highest year, shown at /festival/. */
+export function latestEdition(editions: Edition[]): Edition | undefined {
+  return editions.reduce<Edition | undefined>((latest, edition) => (!latest || edition.year > latest.year ? edition : latest), undefined);
+}

@@ -1,0 +1,18 @@
+{
+  "es": {
+    "title": "Mural de residuos por el Día de los Océanos",
+    "year": 2025,
+    "place": "Lanzarote",
+    "credits": "Asociación Cultural Ars Magna",
+    "images": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+    ],
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "order": 5
+  },
+  "en": {
+    "title": "Waste mural for World Oceans Day",
+    "credits": "Asociación Cultural Ars Magna",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+  }
+}

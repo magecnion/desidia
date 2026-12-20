@@ -9,16 +9,17 @@ interface Props {
 
 const { lang, media } = Astro.props;
 const t = ui[lang];
+const headings: Record<MediaKind, string> = { images: t.images, audios: t.audios, videos: t.videos, lse_videos: t.lseVideo };
 ---
 {mediaKinds.filter((kind) => media[kind].length > 0).map((kind) => (
   <section class:list={[kind, 'media']}>
-    <h2>{t[kind]}</h2>
+    <h2>{headings[kind]}</h2>
     <div class="media-grid">
       {media[kind].map(({ url }) => (
         <figure>
           {kind === 'images' && <img src={url} alt="" loading="lazy">}
           {kind === 'audios' && <audio controls preload="none" src={url}></audio>}
-          {kind === 'videos' && <video controls preload="metadata" src={url}></video>}
+          {(kind === 'videos' || kind === 'lse_videos') && <video controls preload="metadata" src={url}></video>}
         </figure>
       ))}
     </div>

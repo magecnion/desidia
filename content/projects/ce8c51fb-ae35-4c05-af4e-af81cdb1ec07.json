@@ -1,0 +1,18 @@
+{
+  "es": {
+    "title": "Repintado del mural del Orgullo en el Ayuntamiento de Tías",
+    "year": 2026,
+    "place": "Lanzarote",
+    "credits": "Colectivo Desidia",
+    "images": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+    ],
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "order": 2
+  },
+  "en": {
+    "title": "Repainting of the Pride mural at Tías Town Hall",
+    "credits": "Desidia Collective",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+  }
+}

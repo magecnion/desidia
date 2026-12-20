@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { optionalText, requiredText, webUrl } from '../content-schema';
-import { urlList, type MediaKind } from '../media';
+import { optionalText, requiredText, webUrl } from '../content-schema.ts';
+import { urlList, type MediaKind } from '../media.ts';
 
 const linkSchema = z.object({
   platform: requiredText('Artist link must have a platform'),

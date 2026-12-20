@@ -342,6 +342,31 @@ test('build rejects invalid murals', async t => {
   }
 });
 
+test('build rejects projects without images, team members without a photo and repeated edition years', async t => {
+  const root = await fixture(t);
+  const external = await temporaryDirectory(t);
+  const project = images => JSON.stringify({ es: { title: 'P', year: 2025, place: 'Lanzarote', images, description: 'D' } });
+  const site = team => JSON.stringify({ es: { team, association: { name: 'A', cif: 'G1' }, email: 'a@example.com' } });
+  const edition = JSON.stringify({ es: { year: 2026 } });
+  await mkdir(join(external, 'projects'), { recursive: true });
+  await mkdir(join(external, 'editions'), { recursive: true });
+  await writeFile(join(external, 'projects/p.json'), project(['https://example.com/p.jpg']));
+  await writeFile(join(external, 'site.json'), site([{ name: 'Ana', role: 'Coordinación', photo: 'https://example.com/a.jpg' }]));
+  await writeFile(join(external, 'editions/2026.json'), edition);
+  build(root, external);
+
+  await writeFile(join(external, 'projects/p.json'), project([]));
+  assert.throws(() => build(root, external), /Project must have at least one image/);
+  await writeFile(join(external, 'projects/p.json'), project(['https://example.com/p.jpg']));
+
+  await writeFile(join(external, 'site.json'), site([{ name: 'Ana', role: 'Coordinación' }]));
+  assert.throws(() => build(root, external), /Team member must have a photo/);
+  await writeFile(join(external, 'site.json'), site([]));
+
+  await writeFile(join(external, 'editions/copy.json'), edition);
+  assert.throws(() => build(root, external), /Editions \S+ and \S+ share the year 2026/);
+});
+
 test('cached builds switch content roots and clear missing directories', async t => {
   const root = await fixture(t);
   const a = join(root, 'snapshot-a');

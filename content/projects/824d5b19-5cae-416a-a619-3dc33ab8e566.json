@@ -1,0 +1,18 @@
+{
+  "es": {
+    "title": "Mural comunitario por el Día de la Infancia",
+    "year": 2024,
+    "place": "Gran Canaria",
+    "credits": "Asociaciones de infancia del Ayuntamiento de Santa Lucía de Tirajana",
+    "images": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+    ],
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "order": 3
+  },
+  "en": {
+    "title": "Community mural for Children's Day",
+    "credits": "Children's associations of Santa Lucía de Tirajana Town Council",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+  }
+}

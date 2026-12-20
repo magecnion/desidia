@@ -1,0 +1,18 @@
+{
+  "es": {
+    "title": "Mural comunitario \"España en Libertad. 50 años\"",
+    "year": 2025,
+    "place": "Lanzarote",
+    "credits": "Dirección Insular de la AGE en Lanzarote y diferentes colectivos",
+    "images": [
+      "https://pub-3b40b91d880f4ec09b97f93ee6bc36e9.r2.dev/7f63f3e9-3615-43f6-8781-da42cef08cbf_rw_1920.jpg"
+    ],
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "order": 4
+  },
+  "en": {
+    "title": "\"España en Libertad. 50 años\" community mural",
+    "credits": "The Island Directorate of the State General Administration (AGE) in Lanzarote and various groups",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+  }
+}
